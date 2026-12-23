@@ -29,3 +29,21 @@ export function bars(fractions: [number, number][]): string {
   }).join('');
   return svg(360, fractions.length * 44 + 4, fractions.map(([n, d]) => `${n} de ${d}`).join(', '), rows);
 }
+
+/** Potencias en escalera: cada escalón hacia abajo divide por la base. */
+export function ladder(base: number): string {
+  const rows: [string, string][] = [['³', `${base ** 3}`], ['²', `${base ** 2}`], ['¹', `${base}`], ['⁰', '1'], ['⁻¹', `1/${base}`], ['⁻²', `1/${base ** 2}`]];
+  const x = (i: number) => 34 + i * 58;
+  const y = (i: number) => 24 + i * 15;
+  return svg(360, 152, `Escalera de potencias de ${base}: cada paso divide por ${base}`, rows.map(([e, v], i) =>
+    `<line x1="${x(i) - 26}" x2="${x(i) + 26}" y1="${y(i) + 34}" y2="${y(i) + 34}" class="trazo"/>${text(x(i), y(i), `${base}${e}`)}${text(x(i), y(i) + 25, v, 'fuerte')}`
+    + (i < rows.length - 1 ? text(x(i) + 32, y(i) + 54, `÷${base}`) : '')).join(''));
+}
+
+/** Un cuadrado de lado √n: el lado es la raíz. */
+export function square(n: number): string {
+  const k = Math.sqrt(n);
+  const s = 110 / k;
+  const cells = Array.from({ length: n }, (_, i) => `<rect x="${125 + (i % k) * s}" y="${8 + Math.floor(i / k) * s}" width="${s}" height="${s}" class="lleno"/>`).join('');
+  return svg(360, 142, `Cuadrado de ${n} cuadraditos, con ${k} por lado`, `${cells}${text(180, 138, k, 'fuerte')}${text(106, 68, k, 'fuerte')}`);
+}
