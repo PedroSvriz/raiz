@@ -8,6 +8,14 @@ describe('evaluar una fórmula tal como se ve', () => {
     ['\\left(2 + 3\\right) \\cdot 4', 20], ['12 \\div 3 \\cdot 2', 8], ['180^\\circ', Math.PI], ['\\frac{5\\pi}{3}', (5 * Math.PI) / 3],
     ['\\cos(\\pi)', -1], ['\\operatorname{sen}\\left(\\frac{\\pi}{2}\\right)', 1], ['10 - 2 - 3', 5],
   ])('%s', (tex, value) => expect(evalTex(tex)).toBeCloseTo(value, 10));
+  test('seno y coseno sin paréntesis, en grados y con α', () => {
+    expect(evalTex('\\operatorname{sen} 30^\\circ')).toBeCloseTo(0.5, 10);
+    expect(evalTex('2 \\cdot \\cos 60^\\circ + 1')).toBeCloseTo(2, 10);
+    expect(evalTex('\\cos \\frac{\\pi}{3}')).toBeCloseTo(0.5, 10);
+    expect(evalTex('\\cos \\alpha', { alpha: Math.PI })).toBeCloseTo(-1, 10);
+    expect(holds('\\cos \\alpha = -\\frac{1}{2}', [{ alpha: (2 * Math.PI) / 3 }])).toBe(true);
+    expect(holds('\\cos \\alpha = \\frac{1}{2}', [{ alpha: (2 * Math.PI) / 3 }])).toBe(false);
+  });
   test('letras', () => {
     expect(evalTex('3ab^2', { a: 2, b: 5 })).toBe(150);
     expect(evalTex('2x(x + 1)', { x: 3 })).toBe(24);

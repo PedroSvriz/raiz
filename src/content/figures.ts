@@ -84,3 +84,46 @@ export function span({ from, to, closedFrom = false, closedTo = false }: Span): 
   return svg(360, 68, `Tramo ${say}`, `<line x1="10" x2="350" y1="34" y2="34" class="eje"/>${marks}<line x1="${a}" x2="${b}" y1="34" y2="34" class="tramo"/>`
     + (from === null ? '<path d="M 4 34 l 14 -8 l 0 16 z" class="punta"/>' : dot(from, closedFrom)) + (to === null ? '<path d="M 356 34 l -14 -8 l 0 16 z" class="punta"/>' : dot(to, closedTo)));
 }
+
+/** Plano de −6 a 6: 13 cuadraditos de lado, con el origen en el centro. */
+export const PLANE = { size: 338, unit: 26 };
+const px = (x: number) => PLANE.size / 2 + x * PLANE.unit;
+const py = (y: number) => PLANE.size / 2 - y * PLANE.unit;
+export function grid(): string {
+  const all = Array.from({ length: 13 }, (_, i) => i - 6);
+  const lines = all.map((n) => `<path d="M ${px(n)} ${py(6)} V ${py(-6)} M ${px(-6)} ${py(n)} H ${px(6)}" class="rejilla"/>`).join('');
+  const marks = all.filter((n) => n !== 0 && n % 2 === 0)
+    .map((n) => text(px(n), py(0) + 17, n < 0 ? `–${-n}` : n, 'marca') + text(px(0) - 13, py(n) + 5, n < 0 ? `–${-n}` : n, 'marca')).join('');
+  return `${lines}<path d="M ${px(0)} 4 V ${PLANE.size - 4} M 4 ${py(0)} H ${PLANE.size - 4}" class="ejes"/>${marks}${text(PLANE.size - 8, py(0) - 9, 'x', 'fuerte')}${text(px(0) + 13, 15, 'y', 'fuerte')}`;
+}
+export const dot = (x: number, y: number) => `<circle cx="${px(x)}" cy="${py(y)}" r="8" class="punto"/>`;
+
+/** El plano con puntos marcados, y el camino desde el centro si se pide. */
+export function plane(points: { x: number; y: number; label: string }[], path = false): string {
+  const roads = path ? points.map((p) => `<path d="M ${px(0)} ${py(0)} H ${px(p.x)} V ${py(p.y)}" class="trazo"/>`).join('') : '';
+  const names = points.map((p) => dot(p.x, p.y) + text(px(p.x), py(p.y) + (p.y < 0 ? 28 : -14), p.label, 'fuerte')).join('');
+  return svg(PLANE.size, PLANE.size, `Plano con ${points.map((p) => p.label).join(' y ')}`, grid() + roads + names);
+}
+
+/** Triángulo rectángulo con sus dos lados y la distancia. */
+export function triangle(across: string | number, up: string | number, far: string): string {
+  return svg(360, 168, `Triángulo rectángulo: lados ${across} y ${up}, distancia ${far}`,
+    `<path d="M 80 136 H 280 V 22 z" class="relleno"/><path d="M 80 136 H 280 V 22" class="trazo punteado"/><path d="M 80 136 L 280 22" class="trazo"/>
+     <path d="M 264 136 v -16 h 16" class="ejes"/>${text(180, 160, across, 'fuerte')}${text(302, 84, up, 'fuerte')}${text(164, 66, far, 'fuerte')}`);
+}
+
+/** Círculo de radio 1 con un ángulo: el coseno va al costado y el seno para arriba. */
+export function circle(degrees: number, label: string): string {
+  const [cx, cy, r] = [180, 112, 92];
+  const rad = (degrees * Math.PI) / 180;
+  const [x, y] = [cx + r * Math.cos(rad), cy - r * Math.sin(rad)].map((n) => Math.round(n * 10) / 10);
+  const [ax, ay] = [cx + 28 * Math.cos(rad), cy - 28 * Math.sin(rad)].map((n) => Math.round(n * 10) / 10);
+  const [left, down] = [Math.cos(rad) < 0, Math.sin(rad) < 0];
+  return svg(360, 224, `Círculo de radio 1 con el ángulo ${label}`,
+    `<circle cx="${cx}" cy="${cy}" r="${r}" class="ejes sin-relleno"/><path d="M ${cx - r - 14} ${cy} H ${cx + r + 14} M ${cx} ${cy - r - 14} V ${cy + r + 14}" class="ejes"/>
+     <path d="M ${cx + 28} ${cy} A 28 28 0 ${degrees > 180 ? 1 : 0} 0 ${ax} ${ay}" class="trazo fino"/>
+     <path d="M ${cx} ${cy} L ${x} ${y}" class="trazo"/><path d="M ${x} ${y} V ${cy}" class="trazo punteado"/><path d="M ${cx} ${cy} H ${x}" class="tramo"/>
+     <circle cx="${x}" cy="${y}" r="7" class="punto"/>${text(cx + ((x - cx) / 2), cy + (down ? -12 : 22), 'coseno', 'fuerte')}
+     <text x="${x + (left ? -12 : 12)}" y="${(y + cy) / 2 + 5}" text-anchor="${left ? 'end' : 'start'}" class="fuerte">seno</text>
+     <text x="${x + (left ? -12 : 12)}" y="${y + (down ? 14 : -6)}" text-anchor="${left ? 'end' : 'start'}" class="fuerte">${label}</text>`);
+}

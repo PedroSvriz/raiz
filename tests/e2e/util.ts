@@ -50,7 +50,11 @@ export async function fill(page: Page, fields: Field[]) {
     else if (a.kind === 'poly') for (const [j, c] of a.coefs.entries()) await put(`c${j}`, show(c));
     else if (a.kind === 'mono') { await put('coef', show(a.coef)); for (const [l, e] of Object.entries(a.exps)) await put(l, `${e}`); }
     else if (a.kind === 'ineq') { await page.getByTestId(`signo-${i}-${a.op}`).tap(); await put('v', show(a.value)); }
-    else if (a.kind === 'point') { await put('x', `${a.x}`); await put('y', `${a.y}`); }
+    else if (a.kind === 'point') {
+      const plane = page.getByTestId(`plano-${i}`);
+      const { width, height } = (await plane.boundingBox())!;
+      await plane.tap({ position: { x: ((a.x + 6.5) / 13) * width, y: ((6.5 - a.y) / 13) * height } });
+    }
     else if (a.kind === 'choice') await page.getByTestId(`opcion-${i}-${a.id}`).tap();
     else for (const id of a.ids) await page.getByTestId(`opcion-${i}-${id}`).tap();
   }

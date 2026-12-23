@@ -6,8 +6,12 @@ import type { Exercise, Step } from './types';
 
 const LETTERS = 'abcdef';
 
+/** Se contesta con un dibujo: contado con palabras no se entiende. */
+const drawn = (ex: Exercise) => ex.fields.some((f) => f.answer.kind === 'point' || f.options?.some((o) => o.figure));
+
 /** El mismo ejercicio, para poner los pasos en orden. */
 export function toOrder(ex: Exercise, rng: Rng): Exercise | null {
+  if (drawn(ex)) return null;
   if (ex.steps.length < 3 || new Set(ex.steps.map((s) => s.shown)).size < ex.steps.length) return null;
   let order: number[];
   do order = rng.shuffle(ex.steps.map((_, i) => i)); while (order.every((x, i) => x === i));
@@ -36,7 +40,7 @@ export function toOrder(ex: Exercise, rng: Rng): Exercise | null {
 /** Una resolución equivocada, para descubrir qué falló. */
 export function toFindError(ex: Exercise, rng: Rng): Exercise | null {
   const names = REGISTRY[ex.skill]?.mistakeNames;
-  if (!names || ex.mistakes.length === 0) return null;
+  if (!names || ex.mistakes.length === 0 || drawn(ex)) return null;
   const m = rng.pick(ex.mistakes);
   const present = new Set(ex.mistakes.map((x) => x.id));
   const others = Object.keys(names).filter((id) => id !== m.id);

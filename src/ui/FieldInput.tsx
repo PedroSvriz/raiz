@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { opTex } from '../content/show';
 import type { Field } from '../content/types';
 import type { Op, RawInput } from '../math/answer';
+import { Plane } from './Plane';
 import { Figure, RichText } from './RichText';
 
 /** Los casilleros que se escriben, en orden. Los de elegir no usan teclado. */
@@ -13,13 +14,12 @@ export function boxes(field: Field): string[] {
     case 'surd': return ['coef', 'rad'];
     case 'poly': return a.coefs.map((_, i) => `c${i}`);
     case 'mono': return ['coef', ...Object.keys(a.exps)];
-    case 'point': return ['x', 'y'];
-    case 'choice': case 'order': return [];
+    case 'point': case 'choice': case 'order': return [];
   }
 }
 export const emptyRaw = (field: Field): RawInput => {
-  const extra: RawInput = field.answer.kind === 'ineq' ? { op: '' } : field.answer.kind === 'choice' ? { id: '' } : field.answer.kind === 'order' ? { ids: '' } : {};
-  return { ...Object.fromEntries(boxes(field).map((k) => [k, ''])), ...extra };
+  const extra: Partial<Record<Field['answer']['kind'], RawInput>> = { ineq: { op: '' }, choice: { id: '' }, order: { ids: '' }, point: { x: '', y: '' } };
+  return { ...Object.fromEntries(boxes(field).map((k) => [k, ''])), ...extra[field.answer.kind] };
 };
 
 interface Props {
@@ -64,9 +64,12 @@ export function FieldInput({ field, index, raw, active, onFocus, onChange }: Pro
     case 'ineq': return line(<>{tex('x')}<div class="signos" role="group" aria-label="Signo">{(Object.keys(opTex) as Op[]).map((op) => (
       <button type="button" key={op} data-testid={`signo-${index}-${op}`} aria-pressed={raw.op === op} class={`signo ${raw.op === op ? 'elegido' : ''}`}
         onClick={() => onChange({ ...raw, op })}>{tex(opTex[op])}</button>))}</div>{box('v', 'Número')}</>);
-    case 'point': return line(<><span class="raiz">(</span>{box('x', 'x')}<span>,</span>{box('y', 'y')}<span class="raiz">)</span></>);
+    case 'point': return (
+      <Plane testId={`plano-${index}`} value={raw.x ? { x: Number(raw.x), y: Number(raw.y) } : null}
+        onChange={(p) => onChange({ x: String(p.x), y: String(p.y) })} />);
     case 'choice': return (
-      <div class="opciones" role="group">{field.options!.map((o) => (
+      <div class={`opciones ${field.options!.some((o) => o.figure) ? 'con-dibujo' : ''}`} role="group">
+        {field.label && <span class="campo-nombre"><RichText text={field.label} /></span>}{field.options!.map((o) => (
         <button type="button" key={o.id} data-testid={`opcion-${index}-${o.id}`} aria-pressed={raw.id === o.id} class={`opcion ${raw.id === o.id ? 'elegido' : ''}`}
           onClick={() => onChange({ id: o.id })}>{o.figure && <Figure svg={o.figure} />}<span><RichText text={o.text} /></span></button>))}</div>);
     case 'order': {

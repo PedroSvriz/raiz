@@ -1,4 +1,7 @@
 import { test } from '@playwright/test';
+import { REGISTRY } from '../../src/content/registry';
+import { start } from '../../src/engine/attempt';
+import { newSession } from '../../src/engine/session';
 import { fill, saved, seed, type } from './util';
 const dir = process.env.SHOTS!;
 // No comprueba nada: saca fotos para mirarlas. SHOTS=carpeta npx playwright test shots
@@ -24,4 +27,22 @@ test('capturas', async ({ page }) => {
   await fill(page, [ (await saved(page)).attempt!.ex.steps.at(-1)!.ask!.field ]);
   await ok.tap();
   await snap('7-listo');
+});
+test('capturas del contenido', async ({ page }) => {
+  test.setTimeout(120_000);
+  const base = newSession('completa', Date.now());
+  const snap = async (n: string) => { await page.waitForTimeout(350); await page.screenshot({ path: `${dir}/${n}.png` }); };
+  for (const [id, cards] of [['B5', [1]], ['B6', [0]], ['B12', [0]], ['B13', [0, 1]], ['B14', [1, 2]], ['B10', [2]]] as const) {
+    for (const card of cards) {
+      await seed(page, { onboarded: true, attempt: null, session: { ...base, current: { type: 'tarjetas', skill: id } } });
+      for (let i = 0; i < card; i++) await page.getByTestId('seguir').tap();
+      await snap(`c-${id}-tarjeta${card + 1}`);
+    }
+  }
+  for (const [id, variant, d] of [['B13', 'ubicar', 2], ['B12', 'recta', 3], ['B14', 'notables', 1], ['B9', 'valor-prohibido', 3], ['B11', 'parcial', 3], ['B10', 'parcial', 3], ['B14', 'cuadrante', 2], ['B7', 'factor-comun', 3]] as const) {
+    const exercise = REGISTRY[id]!.generators.find((g) => g.variant === variant)!.make(8, d);
+    await seed(page, { onboarded: true, attempt: start(exercise), session: { ...base, current: { type: 'ejercicio', slot: 'mezcla', stage: 5, exercise } } });
+    await fill(page, exercise.fields);
+    await snap(`e-${id}-${variant}`);
+  }
 });

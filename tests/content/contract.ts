@@ -6,7 +6,7 @@ import type { Rat } from '../../src/math/rational';
 import { formulas, holds } from '../../src/math/texeval';
 
 const SEEDS = 1000;
-const WIDE = new Set(['B3', 'B4', 'B11']);
+const WIDE = new Set(['B3', 'B4', 'B11', 'B14']);
 
 export const words = (t: Rich) => t.replace(/\$[^$]*\$/g, ' F ').replace(/\*\*/g, '').split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w)).length;
 

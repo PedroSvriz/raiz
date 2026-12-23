@@ -66,6 +66,13 @@ class Parser {
     }
     return power(base, this.letter(e));
   }
+  /** Lo que sigue a sen o cos: un solo factor, que puede venir en grados. */
+  private angle(): number {
+    const v = this.atom();
+    if (this.peek() !== '^' || this.t[this.i + 1] !== '\\circ') return v;
+    this.i += 2;
+    return (v * Math.PI) / 180;
+  }
   private group(): number { this.eat('{'); const v = this.sum(); this.eat('}'); return v; }
   private letter(x: string | undefined): number {
     if (x === undefined || !/^[a-zA-Z]$/.test(x) || !(x in this.vars)) throw new Error(`no conozco ${x ?? 'el final'}`);
@@ -80,8 +87,9 @@ class Parser {
     if (x === '\\frac') { const a = this.group(); return divide(a, this.group()); }
     if (x === '\\sqrt') return Math.sqrt(this.group());
     if (x === '\\pi') return Math.PI;
-    if (x === '\\cos') return Math.cos(this.atom());
-    if (x === '\\operatorname{sen}') return Math.sin(this.atom());
+    if (x === '\\cos') return Math.cos(this.angle());
+    if (x === '\\operatorname{sen}') return Math.sin(this.angle());
+    if (x === '\\alpha' && 'alpha' in this.vars) return this.vars.alpha;
     return this.letter(x);
   }
 }

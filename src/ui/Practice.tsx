@@ -29,7 +29,11 @@ function Exercise({ model, onUses }: { model: Model; onUses: (id: SkillId) => vo
   const solved = ex.steps.slice(0, done ? (a!.outcome === 'pasos' ? ex.steps.length : 0) : stepIndex);
   const [showAll, setShowAll] = useState(false);
   const dontGet = <button type="button" class="boton" onClick={() => dispatch({ type: 'no-entiendo' })}>No entiendo</button>;
-  const answer = ex.fields.map((f, i) => <span key={i}>{i > 0 && ' · '}{f.label && <RichText text={`${f.label}: `} />}<RichText text={showAnswer(f)} big /></span>);
+  const answer = ex.fields.map((f, i) => {
+    const drawing = f.answer.kind === 'choice' && f.options?.find((o) => f.answer.kind === 'choice' && o.id === f.answer.id)?.figure;
+    if (drawing) return <Figure key={i} svg={drawing} />;
+    return <span key={i}>{i > 0 && ' · '}{f.label && <RichText text={`${f.label}: `} />}<RichText text={showAnswer(f)} big /></span>;
+  });
 
   return (
     <div class="pantalla">

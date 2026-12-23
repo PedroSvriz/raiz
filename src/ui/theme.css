@@ -39,6 +39,7 @@ h2 { font-size: 22px; line-height: 1.25; font-weight: 700; }
 .pie { padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
 .suave { color: var(--suave); font-size: 17px; }
 .tex { white-space: nowrap; }
+.tex-larga { white-space: normal; }
 .tex .katex { font-size: 1.12em; }
 
 .boton { min-height: 56px; padding: 10px 18px; border-radius: 16px; background: var(--panel-2); font-weight: 650; flex: 1; }
@@ -124,7 +125,13 @@ h2 { font-size: 22px; line-height: 1.25; font-weight: 700; }
 .signo { width: 48px; height: 52px; border-radius: 12px; background: var(--panel-2); }
 .opciones { display: flex; flex-direction: column; gap: 10px; }
 .opcion { min-height: 56px; padding: 10px 16px; border-radius: 16px; border: 2px solid var(--linea); background: var(--panel); text-align: left; display: flex; align-items: center; gap: 12px; }
-.opcion .figura { width: 120px; flex: none; padding: 4px; }
+.con-dibujo .opcion { flex-direction: column; align-items: stretch; gap: 0; padding: 6px 12px 10px; }
+.opcion .figura { padding: 0; background: none; order: 2; }
+.con-dibujo .opcion > span:last-child { font-size: 15px; color: var(--suave); }
+.campo ~ .opciones { display: grid; grid-template-columns: 1fr 1fr; }
+.respuesta:has(.campo ~ .opciones) { max-height: 78%; }
+.campo ~ .opciones .campo-nombre { grid-column: 1 / -1; }
+.resultado-valor .figura { background: none; padding: 0; }
 .opcion > span:last-child { min-width: 0; overflow-x: auto; overflow-y: hidden; }
 .elegido { border-color: var(--acento); background: color-mix(in srgb, var(--acento) 16%, var(--panel)); }
 .signo.elegido { background: var(--acento); color: var(--sobre-acento); }
@@ -160,3 +167,12 @@ svg .vacio { fill: var(--panel-2); stroke: var(--panel); stroke-width: 2; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 svg .tramo { stroke: var(--acento); stroke-width: 6; }
 svg .hueco { fill: var(--panel); stroke: var(--acento); stroke-width: 3; }
+svg .rejilla { stroke: var(--linea); stroke-width: 1; }
+svg .ejes { stroke: var(--suave); stroke-width: 2; fill: none; }
+svg .marca { font-size: 13px; paint-order: stroke; stroke: var(--panel); stroke-width: 4px; }
+svg .relleno { fill: var(--panel-2); }
+svg .punteado { stroke-dasharray: 6 6; }
+svg .fino { stroke-width: 2; }
+.plano { background: var(--panel); border-radius: 18px; padding: 0; max-width: 380px; width: 100%; margin-inline: auto; touch-action: none; cursor: crosshair; }
+.plano svg { display: block; width: 100%; height: auto; }
+.plano:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }

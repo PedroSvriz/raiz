@@ -38,6 +38,16 @@ describe('encontrar el error', () => {
   });
 });
 
+test('lo que se contesta con un dibujo no se convierte: sin el dibujo no se entiende', () => {
+  for (const [id, variant] of [['B12', 'recta'], ['B13', 'ubicar']] as const) {
+    const g = REGISTRY[id]!.generators.find((x) => x.variant === variant)!;
+    for (const d of [1, 2, 3] as const) for (let s = 1; s <= 20; s++) {
+      expect(toOrder(g.make(s, d), makeRng(s))).toBeNull();
+      expect(toFindError(g.make(s, d), makeRng(s))).toBeNull();
+    }
+  }
+});
+
 test('los dos formatos cumplen el contrato con todo el contenido', () => {
   let made = 0;
   for (const c of Object.values(REGISTRY)) for (const g of c.generators) for (const d of [1, 2, 3] as const) for (let seed = 1; seed <= 150; seed++) {
