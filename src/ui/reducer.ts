@@ -1,12 +1,13 @@
 import type { Rich } from '../content/types';
 import { type Feedback, dontUnderstand, start, submit } from '../engine/attempt';
 import { examDayOf } from '../engine/day';
+import { answerDiagnostic, bestOf, placement, startDiagnostic } from '../engine/diagnostic';
 import { applyLesson, applyRead, applyReview, isLearned } from '../engine/mastery';
 import { SURPRISES, isComeback, levelOf, points, practice, surprise } from '../engine/rewards';
 import type { Rng } from '../engine/rng';
 import { type Session, type Slot, acceptOffer, finish, newSession, next } from '../engine/session';
 import type { SkillId } from '../engine/skills';
-import type { Answer } from '../math/answer';
+import { type Answer, check } from '../math/answer';
 import type { AppState, LogEntry } from '../store/state';
 
 export interface Env { today: number; now: number; rng: Rng }
@@ -16,6 +17,8 @@ export interface Gained { slot: Slot | null; points: number; level: string | nul
 /** Lo que se ve pero no hace falta guardar. */
 export interface View {
   practicing: boolean;
+  /** Está abierto el mini parcial. */
+  testing: boolean;
   feedback: Feedback | null;
   help: Rich | null;
   gained: Gained | null;
@@ -32,10 +35,14 @@ export type Action =
   | { type: 'seguir' }
   | { type: 'repasar-previa' }
   | { type: 'salir' }
-  | { type: 'usar'; id: string };
+  | { type: 'usar'; id: string }
+  | { type: 'diagnostico-empezar' }
+  /** null es «Todavía no lo sé». */
+  | { type: 'diagnostico-responder'; given: Answer[] | null }
+  | { type: 'diagnostico-listo' };
 
 const RESUME_MARGIN_MS = 6 * 60_000;
-const quiet: View = { practicing: false, feedback: null, help: null, gained: null, surprise: null };
+const quiet: View = { practicing: false, testing: false, feedback: null, help: null, gained: null, surprise: null };
 
 /** Mensaje del último error, que se vuelve a armar al reabrir la app. */
 function lastFeedback(app: AppState): Feedback | null {
@@ -49,6 +56,7 @@ const resume = (app: AppState, env: Env): AppState =>
   app.session ? { ...app, session: { ...app.session, startedAt: Math.max(app.session.startedAt, env.now - RESUME_MARGIN_MS) } } : app;
 
 export function open(app: AppState, env: Env): Model {
+  if (app.diagnostic) return { app, view: { ...quiet, testing: true } };
   if (!app.session?.current && !app.attempt) return { app: { ...app, session: null }, view: quiet };
   if (app.session?.current?.type === 'fin') return { app: { ...app, session: null, attempt: null }, view: quiet };
   return { app: resume(app, env), view: { ...quiet, practicing: true, feedback: lastFeedback(app) } };
@@ -137,6 +145,22 @@ export function reduce(m: Model, action: Action, env: Env): { model: Model; entr
       const over = !app.session || app.session.current?.type === 'fin' || (app.session.mode === 'uno' && app.attempt?.phase === 'listo');
       return { model: { app: over ? { ...app, session: null, attempt: null } : app, view: quiet } };
     }
+    case 'diagnostico-empezar':
+      return { model: { app: { ...app, session: null, attempt: null, diagnostic: app.diagnostic ?? startDiagnostic(env.rng) }, view: { ...quiet, testing: true } } };
+    case 'diagnostico-responder': {
+      const d = app.diagnostic;
+      if (!d?.current) return { model: m };
+      // Una fracción sin simplificar vale: se preguntaba otra cosa. Una raíz sin simplificar no: se preguntaba eso.
+      const ok = action.given !== null && d.current.fields.every((f, i) => {
+        const v = check(f.answer, action.given![i]);
+        return v === 'bien' || (v === 'falta-simplificar' && f.answer.kind === 'rat');
+      });
+      const diagnostic = answerDiagnostic(d, ok, env.rng);
+      const skills = diagnostic.done ? bestOf(app.skills, placement(diagnostic, env.today)) : app.skills;
+      return { model: { app: { ...app, diagnostic, skills }, view } };
+    }
+    case 'diagnostico-listo':
+      return { model: { app: { ...app, diagnostic: null }, view: quiet } };
     case 'usar': {
       const s = SURPRISES.find((x) => x.id === action.id);
       if (!s || !app.owned.includes(s.id)) return { model: m };

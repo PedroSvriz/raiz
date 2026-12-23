@@ -1,6 +1,8 @@
 import { test } from '@playwright/test';
 import { REGISTRY } from '../../src/content/registry';
 import { start } from '../../src/engine/attempt';
+import { answerDiagnostic, placement, startDiagnostic } from '../../src/engine/diagnostic';
+import { makeRng } from '../../src/engine/rng';
 import { newSession } from '../../src/engine/session';
 import { fill, saved, seed, type } from './util';
 const dir = process.env.SHOTS!;
@@ -45,4 +47,21 @@ test('capturas del contenido', async ({ page }) => {
     await fill(page, exercise.fields);
     await snap(`e-${id}-${variant}`);
   }
+});
+test('capturas del mini parcial', async ({ page }) => {
+  const rng = makeRng(5);
+  let d = startDiagnostic(rng);
+  const base = { onboarded: true, session: null, attempt: null };
+  await seed(page, { ...base, diagnostic: d });
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: `${dir}/d-1.png` });
+  for (const ok of [true, false, true, true, false, false]) d = answerDiagnostic(d, ok, rng);
+  await seed(page, { ...base, diagnostic: d });
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: `${dir}/d-2.png` });
+  while (!d.done) d = answerDiagnostic(d, false, rng);
+  await seed(page, { ...base, diagnostic: d, skills: placement(d, 100) });
+  await page.screenshot({ path: `${dir}/d-3.png` });
+  await page.getByTestId('mapa').evaluate((e) => e.scrollTo(0, 9999));
+  await page.screenshot({ path: `${dir}/d-4.png` });
 });

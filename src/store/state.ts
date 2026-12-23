@@ -1,4 +1,5 @@
 import type { Attempt, Outcome } from '../engine/attempt';
+import type { DiagnosticState } from '../engine/diagnostic';
 import { type Skills, initialSkills } from '../engine/mastery';
 import { type Streak, initialStreak } from '../engine/rewards';
 import type { Session } from '../engine/session';
@@ -34,7 +35,8 @@ export interface AppState {
   points: number;
   owned: string[];
   settings: Settings;
-  diagnostic: unknown;
+  /** El mini parcial en curso, o terminado y sin cerrar; null si no hay ninguno. */
+  diagnostic: DiagnosticState | null;
   session: Session | null;
   attempt: Attempt | null;
   lastBackupDay: number | null;

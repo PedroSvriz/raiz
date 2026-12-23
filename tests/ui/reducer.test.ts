@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { num } from '../../src/content/build';
-import type { Answer } from '../../src/math/answer';
+import { type Answer, parse } from '../../src/math/answer';
+import { rat } from '../../src/math/rational';
 import { makeRng } from '../../src/engine/rng';
 import type { LogEntry } from '../../src/store/state';
 import { initialState } from '../../src/store/state';
@@ -137,4 +138,52 @@ test('al volver después de perder la racha, toda la sesión sigue siendo fácil
     expect(m.app.attempt!.ex.difficulty).toBe(1);
     m = run(m, [{ type: 'responder', given: right(m) }, { type: 'seguir' }]).m;
   }
+});
+
+describe('mini parcial', () => {
+  const answer = (m: Model): Answer[] => m.app.diagnostic!.current!.fields.map((f) => f.answer);
+  const through = (m: Model, reply: (m: Model) => Answer[] | null) => {
+    for (let i = 0; i < 20 && !m.app.diagnostic!.done; i++) m = run(m, [{ type: 'diagnostico-responder', given: reply(m) }]).m;
+    return m;
+  };
+  const until = (m: Model, stop: (m: Model) => boolean) => { while (!stop(m)) m = run(m, [{ type: 'diagnostico-responder', given: answer(m) }]).m; return m; };
+  const begin = () => run(nuevo(), [{ type: 'diagnostico-empezar' }]).m;
+
+  test('todo bien deja las 14 sabidas; no suma puntos, racha ni registro', () => {
+    const m = through(begin(), answer);
+    expect(Object.values(m.app.skills).every((s) => s.status === 'aprendida')).toBe(true);
+    expect(m.app).toMatchObject({ points: 0, streak: { current: 0 } });
+    expect(m.view.testing).toBe(true);
+    const out = run(m, [{ type: 'diagnostico-listo' }]).m;
+    expect(out.app.diagnostic).toBeNull();
+    expect(out.view.testing).toBe(false);
+  });
+  test('«todavía no lo sé» avanza sin decir nada', () => {
+    const m = begin();
+    const after = run(m, [{ type: 'diagnostico-responder', given: null }]).m;
+    expect(after.app.diagnostic!.current!.key).not.toBe(m.app.diagnostic!.current!.key);
+    expect(after.view.feedback).toBeNull();
+  });
+  test('una fracción bien pero sin simplificar cuenta como bien', () => {
+    const m = begin();
+    const [right] = answer(m);
+    if (right.kind !== 'rat') throw new Error('se esperaba una fracción');
+    const loose = parse('rat', { v: `${right.value.n * 2}/${right.value.d * 2}` });
+    expect(run(m, [{ type: 'diagnostico-responder', given: [(loose as { value: Answer }).value] }]).m.app.diagnostic!.answers).toEqual([{ block: 'numeros', which: 'primera', ok: true }]);
+  });
+  test('una raíz copiada sin sacar nada afuera no cuenta: eso era lo que se preguntaba', () => {
+    const m = until(begin(), (x) => x.app.diagnostic!.current!.skill === 'B4');
+    const [right] = answer(m);
+    if (right.kind !== 'surd') throw new Error('se esperaba una raíz');
+    const copied: Answer = { kind: 'surd', coef: rat(1), rad: right.coef.n ** 2 * right.rad };
+    expect(run(m, [{ type: 'diagnostico-responder', given: [copied] }]).m.app.diagnostic!.answers.at(-1)).toEqual({ block: 'potencias', which: 'segunda', ok: false });
+  });
+  test('salir lo guarda, y al reabrir la app retoma la misma pregunta', () => {
+    const m = run(begin(), [{ type: 'diagnostico-responder', given: null }, { type: 'salir' }]).m;
+    expect(m.view.testing).toBe(false);
+    const back = open(m.app, env());
+    expect(back.view.testing).toBe(true);
+    expect(back.app.diagnostic!.current).toEqual(m.app.diagnostic!.current);
+    expect(run(m, [{ type: 'diagnostico-empezar' }]).m.app.diagnostic).toEqual(m.app.diagnostic);
+  });
 });

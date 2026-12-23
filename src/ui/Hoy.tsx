@@ -32,10 +32,11 @@ export function Hoy({ model }: { model: Model }) {
         </section>
       </div>
       <div class="pie">
-        {app.session ? <button type="button" class="boton principal grande" onClick={() => dispatch({ type: 'seguir-sesion' })}>Seguir donde estabas</button>
+        {app.diagnostic && <button type="button" class="boton principal grande" onClick={() => dispatch({ type: 'diagnostico-empezar' })}>Seguir con el mini parcial</button>}
+        {!app.diagnostic && (app.session ? <button type="button" class="boton principal grande" onClick={() => dispatch({ type: 'seguir-sesion' })}>Seguir donde estabas</button>
           : doneToday ? <button type="button" class="boton principal grande" onClick={() => dispatch({ type: 'empezar', mode: 'uno' })}>Una más</button>
-            : <button type="button" class="boton principal grande" onClick={() => dispatch({ type: 'empezar', mode: 'completa' })}>Empezar · 10 min</button>}
-        {!app.session && (doneToday
+            : <button type="button" class="boton principal grande" onClick={() => dispatch({ type: 'empezar', mode: 'completa' })}>Empezar · 10 min</button>)}
+        {!app.diagnostic && !app.session && (doneToday
           ? <button type="button" class="boton texto" onClick={() => dispatch({ type: 'empezar', mode: 'completa' })}>Otra sesión completa</button>
           : <button type="button" class="boton texto" onClick={() => dispatch({ type: 'empezar', mode: 'uno' })}>Solo 1 ejercicio</button>)}
       </div>

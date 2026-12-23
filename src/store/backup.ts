@@ -28,7 +28,7 @@ const isEntry = (x: unknown) => isObj(x)
   && [x.mistakeId, x.examItem].every((v) => v === undefined || isText(v));
 
 /** Lo que está a medio hacer dura unos minutos y no hace falta en la copia. */
-const settled = (s: AppState): AppState => ({ ...s, session: null, attempt: null });
+const settled = (s: AppState): AppState => ({ ...s, session: null, attempt: null, diagnostic: null });
 
 export async function exportBackup(): Promise<string> {
   return JSON.stringify({ app: 'raiz', version: VERSION, state: settled(await load()), log: await allLogs() });

@@ -1,5 +1,6 @@
 import { useEffect } from 'preact/hooks';
 import { SURPRISES } from '../engine/rewards';
+import { Diagnostic } from './Diagnostic';
 import { Hoy } from './Hoy';
 import { Practice } from './Practice';
 import { useModel } from './store';
@@ -18,7 +19,7 @@ export function App() {
   return (
     <div class="app" data-testid="app-lista">
       {failed && <p class="aviso aviso-fijo" role="alert">No se está pudiendo guardar. Fijate si el celular tiene espacio libre.</p>}
-      {model.view.practicing ? <Practice model={model} /> : <Hoy model={model} />}
+      {model.view.testing ? <Diagnostic model={model} /> : model.view.practicing ? <Practice model={model} /> : <Hoy model={model} />}
     </div>
   );
 }
