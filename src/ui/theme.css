@@ -112,6 +112,7 @@ h2 { font-size: 22px; line-height: 1.25; font-weight: 700; }
 .campos { padding: 14px 20px 4px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
 .campo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .campo-nombre { color: var(--suave); }
+.campo-nota { flex-basis: 100%; color: var(--suave); font-size: 15px; }
 .campo-linea { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 22px; flex: 1; }
 .casillero { min-width: 84px; min-height: 60px; padding: 4px 12px; border-radius: 14px; border: 2px solid var(--linea); background: var(--panel); font-size: 25px; font-weight: 650; display: inline-flex; align-items: center; justify-content: center; gap: 3px; font-variant-numeric: tabular-nums; }
 .casillero-chico { min-width: 56px; min-height: 52px; padding: 4px 8px; font-size: 22px; }

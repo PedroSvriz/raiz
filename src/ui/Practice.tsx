@@ -38,7 +38,9 @@ function Exercise({ model, onUses }: { model: Model; onUses: (id: SkillId) => vo
   const inSteps = phase === 'pasos';
   const solved = ex.steps.slice(0, done ? (a!.outcome === 'pasos' ? ex.steps.length : 0) : stepIndex);
   const [showAll, setShowAll] = useState(false);
-  const dontGet = <button type="button" class="boton" onClick={() => dispatch({ type: 'no-entiendo' })}>No entiendo</button>;
+  // Un paso que solo se lee ya está a la vista: después de explicarlo no queda nada más para mostrar.
+  const dontGet = !(a!.asked && inSteps && !step.ask) && (
+    <button type="button" class="boton" onClick={() => dispatch({ type: 'no-entiendo' })}>{!a!.asked ? 'No entiendo' : inSteps ? 'Mostrame este paso' : 'Ver los pasos'}</button>);
 
   return (
     <div class="pantalla">
@@ -52,13 +54,14 @@ function Exercise({ model, onUses }: { model: Model; onUses: (id: SkillId) => vo
               tone={inSteps && i === stepIndex - 1 && feedback?.type === 'paso-resuelto' ? 'era-asi' : inSteps && i === stepIndex - 1 && feedback?.type === 'paso-bien' ? 'paso-bien' : ''} />))}</ol>
         )}
         {!done && feedback?.type === 'error' && <div class="mensaje" data-testid="mensaje" role="status"><RichText text={feedback.message} /></div>}
-        {feedback?.type === 'falta-simplificar' && <div class="mensaje mensaje-bien" data-testid="mensaje" role="status">Está bien, pero todavía se puede simplificar. Probá dividir arriba y abajo por el mismo número.</div>}
+        {feedback?.type === 'falta-simplificar' && <div class="mensaje mensaje-bien" data-testid="mensaje" role="status"><RichText text={feedback.message} /></div>}
         {inSteps && <div class="paso-actual" data-testid="paso-actual"><span class="paso-numero">{stepIndex + 1}</span><p><RichText text={step.ask?.prompt ?? step.shown} /></p></div>}
         {help && <div class="ayuda" role="status"><RichText text={help} /></div>}
         {done && (
           <div class={`resultado ${good ? 'resultado-bien' : ''}`} data-testid="resultado" role="status">
             <p class="resultado-titulo">{a!.outcome === 'limpio' ? '¡Bien!' : a!.outcome === 'pista' ? '¡Ahora sí!' : 'Resuelto, paso por paso'}</p>
             <p class="resultado-valor"><Correct ex={ex} /></p>
+            {feedback?.type === 'bien' && feedback.note && <p><RichText text={feedback.note} /></p>}
             {gained && <p class="ganado">+{gained.points} puntos</p>}
             {gained?.learned && <p>Aprendiste <strong>{skill(gained.learned).name}</strong>. Mañana la repasás.</p>}
             {gained?.level && <p>Subiste de nivel: <strong>{gained.level}</strong>.</p>}

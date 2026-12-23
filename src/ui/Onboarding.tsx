@@ -46,8 +46,8 @@ export function Onboarding({ model }: { model: Model }) {
     case 'fecha': return <Fecha app={app} />;
     case 'mini': return (
       <Screen title="Un mini parcial, sin nota" foot={<>
-        <Main onClick={() => dispatch({ type: 'diagnostico-empezar' })}>Hacer el mini parcial</Main>
-        <Other onClick={() => set({ setup: 'practica' })}>Prefiero arrancar desde el principio</Other></>}>
+        <Main onClick={() => dispatch({ type: 'diagnostico-empezar' })}>{app.diagnostic ? 'Seguir con el mini parcial' : 'Hacer el mini parcial'}</Main>
+        <Other onClick={() => dispatch({ type: 'diagnostico-dejar' })}>Prefiero arrancar desde el principio</Other></>}>
         <p class="texto-grande">Son entre 3 y 11 cuentas. Sirve para no hacerte repetir lo que ya sabés.</p>
         <p>Si algo no te suena, tocá «Todavía no lo sé». Es una respuesta tan útil como cualquier otra.</p>
       </Screen>

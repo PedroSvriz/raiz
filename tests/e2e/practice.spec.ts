@@ -1,4 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { REGISTRY } from '../../src/content/registry';
+import type { Exercise } from '../../src/content/types';
+import { start } from '../../src/engine/attempt';
+import { newSession } from '../../src/engine/session';
 import { initialSkills } from '../../src/engine/mastery';
 import { fill, finishSession, saved, seed, type } from './util';
 
@@ -48,6 +52,38 @@ test('un error explica qué pasó; el segundo lo parte en pasos', async ({ page 
   await expect(page.getByTestId('paso-actual')).toBeVisible();
   await expect.poll(async () => (await saved(page)).attempt!.phase).toBe('pasos');
   expect(ex.steps.length).toBeGreaterThan(1);
+});
+
+test('«No entiendo» dos veces lleva a los pasos, y tocar OK dos veces no gasta las dos oportunidades', async ({ page }) => {
+  await toExercise(page);
+  await type(page, '987');
+  await page.getByRole('button', ok).dblclick();
+  await expect(page.getByTestId('mensaje')).toBeVisible();
+  await expect.poll(async () => (await saved(page)).attempt!.phase).toBe('segundo');
+  await page.getByRole('button', { name: 'No entiendo', exact: true }).tap();
+  await page.getByRole('button', { name: 'Ver los pasos' }).tap();
+  await expect(page.getByTestId('paso-actual')).toBeVisible();
+  for (let i = 0; i < 8 && !(await page.getByTestId('resultado').count()); i++) {
+    await page.getByRole('button', { name: /^(No entiendo|Mostrame este paso)$/ }).tap();
+    await page.waitForTimeout(30);
+  }
+  await expect(page.getByTestId('resultado')).toContainText('paso por paso');
+});
+
+test('los casilleros de un polinomio dicen qué poner si no hay número, y los dos de factorear son obligatorios', async ({ page }) => {
+  const at = async (ex: Exercise) => {
+    const session = { ...newSession('uno', 0), current: { type: 'ejercicio', slot: 'nuevo', stage: 5, exercise: ex } as const };
+    await seed(page, { onboarded: true, session, attempt: start(ex) });
+    await expect(page.getByRole('button', ok)).toBeVisible();
+  };
+  await at(REGISTRY.B6!.generators.find((g) => g.make(1, 1).fields[0].answer.kind === 'poly')!.make(1, 1));
+  await expect(page.getByText('poné 0')).toBeVisible();
+  await at(REGISTRY.B7!.generators.find((g) => g.variant === 'trinomio')!.make(1, 1));
+  await type(page, '2');
+  await expect(page.getByRole('button', ok)).toBeDisabled();
+  await page.getByTestId('casillero-0-v1').tap();
+  await type(page, '3');
+  await expect(page.getByRole('button', ok)).toBeEnabled();
 });
 
 test('foco 3: recargar a mitad vuelve al mismo ejercicio y los puntos suben una sola vez', async ({ page }) => {

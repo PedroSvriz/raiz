@@ -42,6 +42,7 @@ export function Hoy({ model, log, go }: { model: Model; log: LogEntry[]; go: (ta
       </div>
       <div class="pie">
         {app.diagnostic && <button type="button" class="boton principal grande" onClick={() => dispatch({ type: 'diagnostico-empezar' })}>Seguir con el mini parcial</button>}
+        {app.diagnostic && <button type="button" class="boton texto" onClick={() => dispatch({ type: 'diagnostico-dejar' })}>Dejarlo y practicar</button>}
         {!app.diagnostic && (app.session ? <button type="button" class="boton principal grande" onClick={() => dispatch({ type: 'seguir-sesion' })}>Seguir donde estabas</button>
           : doneToday ? <button type="button" class="boton principal grande" onClick={() => dispatch({ type: 'empezar', mode: 'uno' })}>Una más</button>
             : <button type="button" class="boton principal grande" onClick={() => dispatch({ type: 'empezar', mode: 'completa' })}>Empezar · 10 min</button>)}

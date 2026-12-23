@@ -15,6 +15,8 @@ export interface Field {
   options?: Option[];
   /** Solo para polinomios: lo que acompaña a cada casillero, por ejemplo ['x^2', 'x', '']. */
   terms?: string[];
+  /** Solo para dos números: hacen falta los dos, aunque sean iguales. */
+  both?: boolean;
 }
 
 export interface Step {

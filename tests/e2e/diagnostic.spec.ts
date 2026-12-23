@@ -39,6 +39,14 @@ test('contestando bien llega al mapa, y de ahí a Hoy', async ({ page }) => {
   expect((await saved(page)).diagnostic).toBeNull();
 });
 
+test('salir a la mitad también deja practicar sin terminarlo', async ({ page }) => {
+  await seed(page, fresh());
+  await page.getByTestId('salir').tap();
+  await page.getByRole('button', { name: 'Dejarlo y practicar' }).tap();
+  await expect(page.getByRole('button', { name: /Empezar/ })).toBeVisible();
+  await expect.poll(async () => (await saved(page)).diagnostic).toBeNull();
+});
+
 test('salir a la mitad deja el botón para seguir desde Hoy', async ({ page }) => {
   await seed(page, fresh());
   await page.getByTestId('salir').tap();

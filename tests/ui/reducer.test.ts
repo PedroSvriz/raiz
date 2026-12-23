@@ -56,7 +56,7 @@ describe('responder', () => {
   test('los pasos empiezan por el primero que no estaba a la vista', () => {
     const m = alEjercicio();
     const n = m.app.attempt!.ex.steps.length;
-    const { m: after } = run(m, [{ type: 'responder', given: wrong }, { type: 'responder', given: wrong }]);
+    const { m: after } = run(m, [{ type: 'responder', given: wrong }, { type: 'responder', given: [num(986)] }]);
     expect(after.app.attempt).toMatchObject({ phase: 'pasos', stepIndex: n - 1 });
   });
   test('no entiendo muestra la explicación simple y queda en el registro', () => {
@@ -143,6 +143,15 @@ test('al volver después de perder la racha, toda la sesión sigue siendo fácil
   }
 });
 
+test('con «No entiendo» solo también se llega al final, y queda anotado una vez', () => {
+  let m = alEjercicio();
+  const log: LogEntry[] = [];
+  for (let i = 0; i < 20 && m.app.attempt!.phase !== 'listo'; i++) { const r = run(m, [{ type: 'no-entiendo' }]); m = r.m; log.push(...r.log); }
+  expect(m.app.attempt).toMatchObject({ phase: 'listo', outcome: 'pasos' });
+  expect(log).toMatchObject([{ outcome: 'pasos', helped: true }]);
+  expect(m.view.gained).not.toBeNull();
+});
+
 describe('mini parcial', () => {
   const answer = (m: Model): Answer[] => m.app.diagnostic!.current!.fields.map((f) => f.answer);
   const through = (m: Model, reply: (m: Model) => Answer[] | null) => {
@@ -188,6 +197,27 @@ describe('mini parcial', () => {
     expect(back.view.screen).toBe('diagnostico');
     expect(back.app.diagnostic!.current).toEqual(m.app.diagnostic!.current);
     expect(run(m, [{ type: 'diagnostico-empezar' }]).m.app.diagnostic).toEqual(m.app.diagnostic);
+  });
+});
+
+describe('dejar el mini parcial', () => {
+  test('desde Hoy: se puede dejar y practicar', () => {
+    const m = run(nuevo(), [{ type: 'diagnostico-empezar' }, { type: 'salir' }, { type: 'diagnostico-dejar' }]).m;
+    expect(m.app.diagnostic).toBeNull();
+    expect(m.view.screen).toBe('inicio');
+    expect(m.app.onboarded).toBe(true);
+  });
+  test('la primera vez: elegir arrancar desde el principio lo descarta, y no vuelve a aparecer', () => {
+    const start = open({ ...initialState(), setup: 'mini' }, env());
+    const m = run(start, [{ type: 'diagnostico-empezar' }, { type: 'salir' }, { type: 'diagnostico-dejar' }, { type: 'empezar', mode: 'primera' }]).m;
+    expect(m.app.setup).toBe('practica');
+    expect(open(m.app, env()).view.screen).toBe('practica');
+  });
+  test('repetirlo no borra la sesión que estaba a medias', () => {
+    const half = alEjercicio();
+    const m = run(half, [{ type: 'salir' }, { type: 'diagnostico-empezar' }, { type: 'diagnostico-dejar' }, { type: 'seguir-sesion' }]).m;
+    expect(m.view.screen).toBe('practica');
+    expect(m.app.attempt!.ex.key).toBe(half.app.attempt!.ex.key);
   });
 });
 

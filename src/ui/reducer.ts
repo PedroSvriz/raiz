@@ -40,7 +40,7 @@ export type Action =
   | { type: 'diagnostico-empezar' }
   /** null es «Todavía no lo sé». */
   | { type: 'diagnostico-responder'; given: Answer[] | null }
-  | { type: 'diagnostico-listo' }
+  | { type: 'diagnostico-listo' | 'diagnostico-dejar' }
   | { type: 'simulacro-empezar' | 'simulacro-pausar' | 'simulacro-cargar' | 'simulacro-seguir' | 'simulacro-cerrar' }
   /** null es «No me salió». */
   | { type: 'simulacro-responder'; given: Answer[] | null }
@@ -153,8 +153,9 @@ export function reduce(m: Model, action: Action, env: Env): { model: Model; entr
     }
     case 'no-entiendo': {
       if (!app.attempt || app.attempt.phase === 'listo') return { model: m };
-      const { next: attempt, text } = dontUnderstand(app.attempt);
-      return { model: { app: { ...app, attempt }, view: { ...view, help: text } } };
+      const { next: attempt, text, feedback } = dontUnderstand(app.attempt);
+      const model: Model = { app: { ...app, attempt }, view: { ...view, help: text, feedback: feedback ?? view.feedback } };
+      return attempt.phase === 'listo' ? settle(model, env) : { model };
     }
     case 'seguir':
       return { model: app.session && app.attempt?.phase === 'listo' ? advance(m, app.session, env) : m };
@@ -166,7 +167,7 @@ export function reduce(m: Model, action: Action, env: Env): { model: Model; entr
       return { model: { app: over ? { ...app, session: null, attempt: null, ...(first ? { setup: 'momento' as const } : {}) } : app, view: quiet } };
     }
     case 'diagnostico-empezar':
-      return { model: { app: { ...app, session: null, attempt: null, diagnostic: app.diagnostic ?? startDiagnostic(env.rng) }, view: { ...quiet, screen: 'diagnostico' } } };
+      return { model: { app: { ...app, diagnostic: app.diagnostic ?? startDiagnostic(env.rng) }, view: { ...quiet, screen: 'diagnostico' } } };
     case 'diagnostico-responder': {
       const d = app.diagnostic;
       if (!d?.current) return { model: m };
@@ -175,6 +176,7 @@ export function reduce(m: Model, action: Action, env: Env): { model: Model; entr
       return { model: { app: { ...app, diagnostic, skills }, view } };
     }
     case 'diagnostico-listo':
+    case 'diagnostico-dejar':
       return { model: { app: { ...app, diagnostic: null, ...(app.onboarded ? {} : { setup: 'practica' as const }) }, view: quiet } };
     case 'ajustar': {
       const { settings, ...rest } = action.change;

@@ -5,8 +5,9 @@ import { type Answer, type RawInput, parse } from '../math/answer';
 import { FieldInput, boxes, emptyRaw } from './FieldInput';
 import { type Key, Keypad, press } from './Keypad';
 
-/** Una lista de pasos a medio ordenar todavía no es una respuesta. */
-const complete = (f: Field, raw: RawInput) => f.answer.kind !== 'order' || raw.ids.split(',').length === f.options!.length;
+/** Una lista a medio ordenar, o uno solo de los dos números al factorear, todavía no es una respuesta. */
+const complete = (f: Field, raw: RawInput) => (f.answer.kind !== 'order' || raw.ids.split(',').length === f.options!.length)
+  && (!f.both || Object.values(raw).every((v) => v !== ''));
 
 interface Props { fields: Field[]; onSubmit: (given: Answer[]) => void; left?: ComponentChildren; submitLabel?: string }
 

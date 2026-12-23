@@ -60,7 +60,7 @@ function difCuadrados(g: number, k: number, a: number, d: Difficulty, seed: numb
   return exercise('B7', 'dif-cuadrados', d, seed, {
     prompt: T`¿Qué dos números van en los casilleros? $${expr} = ${head}(${kx} + \square)(${kx} + \square)$`,
     hint: 'Es un cuadrado menos otro cuadrado. Buscá la raíz del segundo: va una vez con más y otra con menos.',
-    fields: [field('', set(a, -a))],
+    fields: [{ ...field('', set(a, -a)), both: true }],
     steps: [
       ...(g === 1 ? [] : [{
         shown: T`Primero el factor común: $${expr} = ${g}(${inner})$`,
@@ -97,7 +97,7 @@ function trinomio(p: number, q: number, d: Difficulty, seed: number): Exercise {
   return exercise('B7', 'trinomio', d, seed, {
     prompt: T`¿Qué dos números van en los casilleros? $${expr} = (x + \square)(x + \square)$`,
     hint: T`Buscá dos números que multiplicados den $${c}$ y sumados den $${b}$.`,
-    fields: [field('', set(p, q))],
+    fields: [{ ...field('', set(p, q)), both: true }],
     reveals: 1,
     steps: [
       {
