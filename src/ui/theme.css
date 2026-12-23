@@ -158,3 +158,5 @@ svg .vacio { fill: var(--panel-2); stroke: var(--panel); stroke-width: 2; }
 @keyframes crecer { from { transform: scaleY(0.2); opacity: 0; } }
 @keyframes titilar { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+svg .tramo { stroke: var(--acento); stroke-width: 6; }
+svg .hueco { fill: var(--panel); stroke: var(--acento); stroke-width: 3; }

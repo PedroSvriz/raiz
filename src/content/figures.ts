@@ -69,3 +69,18 @@ export function area(cols: [string, number][], rows: [string, number][], cells: 
   });
   return svg(360, 152, `Rectángulo de ${rows.map((r) => r[0]).join(' más ')} por ${cols.map((c) => c[0]).join(' más ')}, partido en ${cells.flat().join(', ')}`, body);
 }
+
+export interface Span { from: number | null; to: number | null; closedFrom?: boolean; closedTo?: boolean }
+
+/** Un tramo de la recta. Borde lleno: incluido. Borde vacío: sin incluir. */
+export function span({ from, to, closedFrom = false, closedTo = false }: Span): string {
+  const ends = [from, to].filter((n): n is number => n !== null);
+  const [min, max] = [Math.min(...ends, 0) - 2, Math.max(...ends, 0) + 2];
+  const x = (n: number) => 24 + ((n - min) / (max - min)) * 312;
+  const [a, b] = [from === null ? 10 : x(from), to === null ? 350 : x(to)];
+  const marks = [...new Set([...ends, 0])].map((n) => `<line x1="${x(n)}" x2="${x(n)}" y1="28" y2="40" class="eje"/>${text(x(n), 60, n < 0 ? `–${-n}` : n, ends.includes(n) ? 'fuerte' : '')}`).join('');
+  const dot = (n: number, closed: boolean) => `<circle cx="${x(n)}" cy="34" r="7" class="${closed ? 'punto' : 'hueco'}"/>`;
+  const say = [from === null ? '' : `desde ${from} ${closedFrom ? 'incluido' : 'sin incluir'}`, to === null ? '' : `hasta ${to} ${closedTo ? 'incluido' : 'sin incluir'}`].filter(Boolean).join(' ');
+  return svg(360, 68, `Tramo ${say}`, `<line x1="10" x2="350" y1="34" y2="34" class="eje"/>${marks}<line x1="${a}" x2="${b}" y1="34" y2="34" class="tramo"/>`
+    + (from === null ? '<path d="M 4 34 l 14 -8 l 0 16 z" class="punta"/>' : dot(from, closedFrom)) + (to === null ? '<path d="M 356 34 l -14 -8 l 0 16 z" class="punta"/>' : dot(to, closedTo)));
+}
