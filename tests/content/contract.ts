@@ -43,7 +43,8 @@ export function assertExercise(ex: Exercise, limit: number, names: Record<string
   for (const f of ex.fields) {
     if (check(f.answer, f.answer) !== 'bien') fail('la respuesta correcta no se acepta');
     for (const r of rats(f.answer)) if (Math.abs(r.n) > limit || r.d > limit) fail(`número feo ${r.n}/${r.d}`);
-    if ((f.answer.kind === 'choice') !== (f.options !== undefined)) fail('opciones mal puestas');
+    if (['choice', 'order'].includes(f.answer.kind) !== (f.options !== undefined)) fail('opciones mal puestas');
+    if (f.answer.kind === 'order' && [...f.answer.ids].sort().join() !== f.options!.map((o) => o.id).sort().join()) fail('orden con pasos de más o de menos');
     if (f.answer.kind === 'choice') {
       const ids = f.options!.map((o) => o.id);
       const answer = f.answer.id;
