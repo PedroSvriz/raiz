@@ -98,6 +98,7 @@ function trinomio(p: number, q: number, d: Difficulty, seed: number): Exercise {
     prompt: T`¿Qué dos números van en los casilleros? $${expr} = (x + \square)(x + \square)$`,
     hint: T`Buscá dos números que multiplicados den $${c}$ y sumados den $${b}$.`,
     fields: [field('', set(p, q))],
+    reveals: 1,
     steps: [
       {
         shown: T`Tienen que multiplicar $${c}$ y sumar $${b}$.`,

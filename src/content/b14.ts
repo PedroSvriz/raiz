@@ -129,6 +129,7 @@ export function cuadrante(deg: number, variant: 'los-dos' | 'uno', d: Difficulty
     hint: 'Primero los signos: te dicen en qué cuarto del círculo está. Después buscá el ángulo conocido y llevalo a ese cuarto.',
     fields: [field('En radianes', pi(r, true))],
     at: [{ alpha: (deg * Math.PI) / 180 }],
+    ...(deg < 90 ? { reveals: 1 } : {}),
     steps,
     mistakes: [
       ...others.map((g): Mistake => ({ id: 'signo-cuadrante', given: [pi(half(g))], message: T`Ese queda en el ${place(g)}. Los signos dicen: a la ${where} y ${height}.` })),

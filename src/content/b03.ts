@@ -34,6 +34,7 @@ function mismaBase(base: number, ups: number[], down: number | null, d: Difficul
     hint: 'La base queda igual. Al multiplicar se suman los exponentes, al dividir se restan.',
     fields: [field(T`Exponente de ${base}`, num(total))],
     steps,
+    reveals: steps.length - 2,
     mistakes: [
       ups.length > 1 && { id: 'multiplica-exp', given: [num(ups.reduce((x, y) => x * y, 1) - (down ?? 0))], message: T`Multiplicaste los exponentes. Contá cuántas veces aparece el ${base} en total: se suman.` },
       down !== null && { id: 'suma-al-dividir', given: [num(sum + down)], message: 'Al dividir se resta el exponente de abajo, no se suma. Los de abajo tachan a los de arriba.' },
@@ -70,6 +71,7 @@ export function exponente(base: Rat, e: number, d: Difficulty, seed: number): Ex
   const plain = base.d === 1 && base.n > 0;
   return exercise('B3', 'exponente', d, seed, {
     prompt: T`¿Cuánto da $${expr}$?`, hint, fields: [field('Resultado', num(value))],
+    ...(n === 1 ? { reveals: 0 } : {}),
     steps: [
       {
         shown: T`El menos del exponente da vuelta la base: $${expr} = ${n === 1 && plain ? T`\frac{1}{${base.n}}` : inverse}$`,

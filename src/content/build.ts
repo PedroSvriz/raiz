@@ -44,6 +44,8 @@ export interface Parts {
   /** null: ese error no se puede cometer con estos números. */
   mistakes: (Mistake | null | false)[];
   mode?: Mode;
+  /** Paso que ya deja ver el resultado, si no es el último. */
+  reveals?: number;
   figure?: string;
   at?: Record<string, number>[];
 }
@@ -54,11 +56,15 @@ export function exercise(skill: SkillId, variant: string, difficulty: Difficulty
   const right = p.fields.map((f) => f.answer);
   const mistakes: Mistake[] = [];
   for (const m of p.mistakes) {
-    if (m && !same(right, m.given) && !mistakes.some((o) => same(o.given, m.given))) mistakes.push(m);
+    if (!m || same(right, m.given)) continue;
+    const twin = mistakes.find((o) => same(o.given, m.given));
+    if (!twin) mistakes.push({ ...m });
+    else if (twin.id !== m.id) twin.also = [...(twin.also ?? []), m.id];
   }
   return {
     key: `${skill}/${variant}/${difficulty}/${seed}`, skill, variant, difficulty, seed,
     prompt: p.prompt, hint: p.hint, fields: p.fields, steps: p.steps, mistakes, mode: p.mode ?? 'escribir',
+    ...(p.reveals === undefined ? {} : { reveals: p.reveals }),
     ...(p.figure ? { figure: p.figure } : {}), ...(p.at ? { at: p.at } : {}),
   };
 }

@@ -87,7 +87,7 @@ function valorProhibido(a: number, b: number, c: number, r: number, e: number, d
     mistakes: [
       { id: 'signo-prohibido', given: [num(x), num(c)], message: T`La solución está bien. Para el prohibido, poné $${c}$ en lugar de la $x$ en $${bottom}$: no da cero. Va el que sí da cero.` },
       { id: 'olvida-prohibido', given: [num(x), num(0)], message: T`La solución está bien. El 0 acá no molesta: lo prohibido es lo que hace que $${bottom}$ dé cero.` },
-      wrong('no-multiplica-todo', solve(a, b, r, r), T`Al multiplicar por $${bottom}$ va el paréntesis entero, no solo la $x$.`),
+      wrong('no-multiplica-todo', solve(a, b, r, 0), T`Al multiplicar por $${bottom}$ va el paréntesis entero, no solo la $x$.`),
       wrong('no-multiplica-todo', solve(a, b, r, c), T`El $${r}$ también multiplica al $${c}$: le toca a todo el paréntesis $(${bottom})$.`),
     ],
   });

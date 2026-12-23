@@ -60,6 +60,8 @@ function resolver(variant: 'simple' | 'divide-negativo', a: number, b: number, o
     hint: flipped ? T`Se resuelve como una ecuación, con un cuidado: al dividir por un negativo, el signo se da vuelta.` : T`Se resuelve igual que una ecuación. El signo solo se da vuelta al dividir por un negativo.`,
     fields: [field('', ineq(s.op, s.value))],
     steps: s.steps,
+    // El último es el control: el resultado sale en el anterior.
+    reveals: s.steps.length - 2,
     mistakes: [
       flipped
         ? { id: 'no-invierte', given: [ineq(FLIP[s.op], s.value)], message: `El número está bien. ${NEGATIVO}` }

@@ -52,19 +52,20 @@ export function suma(a: number, b: number, c: number, d: number, sign: 1 | -1, d
   const cuenta = T`$${frac(a, b)} ${op} ${frac(c, d)}$`;
   return exercise('B2', 'suma', dif, seed, {
     prompt: `¿Cuánto da ${cuenta}?`,
-    hint: 'Los pedazos tienen que ser del mismo tamaño antes de juntarlos. Buscá un denominador que sirva para las dos.',
+    hint: b === d ? T`Los pedazos ya son del mismo tamaño. Solo hay que ver cuántos quedan arriba; el ${m} de abajo no cambia.`
+      : 'Los pedazos tienen que ser del mismo tamaño antes de juntarlos. Buscá un denominador que sirva para las dos.',
     fields: [field('Resultado', num(total))],
     steps: [
       {
         shown: b === d ? T`Los pedazos ya son del mismo tamaño: el denominador es ${m}.` : T`El primer número que está en la tabla del ${b} y en la del ${d} es ${m}.`,
-        simpler: T`Escribí la tabla del ${Math.max(b, d)} y frená en el primero que también esté en la del ${Math.min(b, d)}.`,
+        simpler: b === d ? T`El de abajo dice en cuántos pedazos se cortó cada entero. Acá los dos se cortaron en ${m}.` : T`Escribí la tabla del ${Math.max(b, d)} y frená en el primero que también esté en la del ${Math.min(b, d)}.`,
         ask: { prompt: b === d ? '¿Qué denominador tienen las dos?' : T`¿Cuál es el primer número que está en la tabla del ${b} y en la del ${d}?`, field: field('', num(m)) },
       },
-      {
+      ...(b === d ? [] : [{
         shown: T`Con pedazos iguales: $${frac(a, b)} = ${frac(x, m)}$ y $${frac(c, d)} = ${frac(y, m)}$`,
         simpler: T`En la primera, para pasar de ${b} a ${m} multiplicaste por ${m / b}. Hacé lo mismo arriba. Después repetilo con la segunda.`,
         ask: { prompt: T`Completá lo de arriba: $${frac(a, b)} = ${frac(T`\square`, m)}$`, field: field('', num(x)) },
-      },
+      }]),
       {
         shown: T`Ahora sí, solo lo de arriba: $${frac(x, m)} ${op} ${frac(y, m)} = ${frac(top, m)}${reduced ? '' : ` = ${tex(total)}`}$`,
         simpler: T`Tenés ${x} pedazos y ${sign === 1 ? 'sumás' : 'sacás'} ${y}, todos del mismo tamaño. El tamaño no cambia.`,
@@ -73,14 +74,14 @@ export function suma(a: number, b: number, c: number, d: number, sign: 1 | -1, d
       },
     ],
     mistakes: [
-      b + sign * d !== 0 && { id: 'suma-directa', given: [num(rat(a + sign * c, b + sign * d))],
+      b === d && { id: 'suma-directa', given: [num(rat(a + sign * c, 2 * b))],
+        message: 'El de abajo no se suma: solo dice de qué tamaño son los pedazos.' },
+      b !== d && b + sign * d !== 0 && { id: 'suma-directa', given: [num(rat(a + sign * c, b + sign * d))],
         message: `${verbo} arriba y abajo por separado. Los pedazos son de distinto tamaño: primero hay que cortarlos iguales.` },
       b !== d && { id: 'sin-ajustar', given: [num(rat(a + sign * c, m))],
         message: 'El denominador está bien, pero falta ajustar lo de arriba: si cortás más chico, tenés más pedazos.' },
       { id: 'signo-cambiado', given: [num(sign === 1 ? sub(rat(a, b), rat(c, d)) : add(rat(a, b), rat(c, d)))],
         message: `El método está bien. Fijate el signo: acá hay que ${sign === 1 ? 'sumar' : 'restar'}.` },
-      b === d && { id: 'suma-directa', given: [num(rat(a + sign * c, 2 * b))],
-        message: 'El de abajo no se suma: solo dice de qué tamaño son los pedazos.' },
     ],
   });
 }

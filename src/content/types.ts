@@ -26,7 +26,13 @@ export interface Step {
 }
 
 /** Una respuesta equivocada conocida, un valor por casillero. */
-export interface Mistake { id: string; given: Answer[]; message: Rich }
+export interface Mistake {
+  id: string;
+  given: Answer[];
+  message: Rich;
+  /** Otros errores que en este ejercicio dan lo mismo. */
+  also?: string[];
+}
 
 export interface Exercise {
   key: string;
@@ -39,6 +45,8 @@ export interface Exercise {
   figure?: string;
   fields: Field[];
   steps: Step[];
+  /** El paso que ya deja ver el resultado, cuando no es el último. La lección tapa desde ahí. */
+  reveals?: number;
   mistakes: Mistake[];
   mode: Mode;
   /** Valores de las letras para los que valen las ecuaciones escritas. Sin esto, tienen que valer siempre. */

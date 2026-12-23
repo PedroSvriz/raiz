@@ -43,7 +43,7 @@ export function toFindError(ex: Exercise, rng: Rng): Exercise | null {
   if (!names || ex.mistakes.length === 0 || drawn(ex)) return null;
   const m = rng.pick(ex.mistakes);
   const present = new Set(ex.mistakes.map((x) => x.id));
-  const others = Object.keys(names).filter((id) => id !== m.id);
+  const others = Object.keys(names).filter((id) => id !== m.id && !m.also?.includes(id));
   // Primero los que no se dan en este ejercicio, para que no haya dos respuestas defendibles.
   const wrong = [...rng.shuffle(others.filter((id) => !present.has(id))), ...rng.shuffle(others.filter((id) => present.has(id)))].slice(0, 2);
   const options = Object.fromEntries(rng.shuffle([m.id, ...wrong]).map((id) => [id, names[id]]));

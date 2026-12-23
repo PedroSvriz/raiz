@@ -78,6 +78,8 @@ function valorSuma(x: number, y: number, sign: 1 | -1, k: number, d: Difficulty,
 
 /** c·√(k²·m) = c·k·√m */
 export function extraer(c: number, k: number, m: number, d: Difficulty, seed: number): Exercise {
+  // Llega al menos hasta el que sirve, y no termina siempre justo en ese.
+  const squares = Array.from({ length: Math.max(5, k) }, (_, i) => (i + 2) ** 2);
   const n = k * k * m;
   const expr = `${c === 1 ? '' : c}${sq(n)}`;
   return exercise('B4', 'extraer', d, seed, {
@@ -87,7 +89,7 @@ export function extraer(c: number, k: number, m: number, d: Difficulty, seed: nu
     steps: [
       {
         shown: T`El cuadrado más grande que divide a ${n} es ${k * k}: $${n} = ${k * k} \cdot ${m}$`,
-        simpler: T`Probá dividir ${n} por 4, 9, 16, 25, 36. Quedate con el más grande que dé justo.`,
+        simpler: T`Probá dividir ${n} por ${squares.slice(0, -1).join(', ')} y ${squares.at(-1)}. Quedate con el más grande que dé justo.`,
         uses: 'B3',
         ask: { prompt: T`Completá: $${n} = ${k * k} \cdot \square$`, field: field('', num(m)) },
       },
@@ -153,6 +155,7 @@ function multiplicar(a: number, b: number, d: Difficulty, seed: number): Exercis
   const [k, m] = splitSquare(n);
   const simple = k === 1 ? sq(n) : surdTex(rat(k), m);
   return exercise('B4', 'operar', d, seed, {
+    ...(k === 1 ? { reveals: 0 } : {}),
     prompt: T`Escribilo con una sola raíz, lo más simple posible: $${sq(a)} \cdot ${sq(b)}$`,
     hint: 'Al multiplicar raíces, lo de adentro se multiplica. Después fijate si se puede sacar algo.',
     fields: [field('', surd(k, m))],

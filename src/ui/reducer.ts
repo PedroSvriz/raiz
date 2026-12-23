@@ -75,8 +75,8 @@ function advance(m: Model, session: Session, env: Env): Model {
   const c = s.current!;
   let attempt = null;
   if (c.type === 'ejercicio') {
-    const n = c.exercise.steps.length;
-    attempt = start(c.exercise, c.stage === 3 ? n - 1 : c.stage === 4 ? Math.min(1, n - 1) : 0);
+    const hidden = c.exercise.reveals ?? c.exercise.steps.length - 1;
+    attempt = start(c.exercise, c.stage === 3 ? hidden : c.stage === 4 ? Math.min(1, hidden) : 0);
   }
   const prize = c.type === 'fin' && s.mode === 'completa' ? surprise(env.rng, app.owned) : null;
   return {

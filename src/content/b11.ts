@@ -127,6 +127,7 @@ export function parcial({ out, k, m, n, p, r, s, t }: Shape, d: Difficulty, seed
     },
     { shown: why, simpler: 'Mirá el enunciado, no el resultado. Dividir por cero no existe, y un exponente negativo también es dividir.', ask: { prompt: '¿Para qué valores vale?', field: dom } },
   );
+  const missing = (l: string) => ((l === 'a' ? r : s) !== 0 ? T`Falta la $${l}$: está abajo, y no se puede dividir por cero.` : T`Falta la $${l}$: un exponente negativo también es dividir.`);
   const right = mono(coef, res);
   const wrong = (id: string, a: Mono, message: string): Mistake => ({ id, given: [a, domAnswer], message });
   return exercise('B11', 'parcial', d, seed, {
@@ -139,7 +140,7 @@ export function parcial({ out, k, m, n, p, r, s, t }: Shape, d: Difficulty, seed
       wrong('coef-por-exp', mono(k * p, res), T`$${k}^{${p}}$ no es $${k} \cdot ${p}$: es ${k} multiplicado por sí mismo ${p} veces.`),
       Object.values(down).some((e) => e < 0) && wrong('resta-negativo', mono(coef, Object.fromEntries(letters.map((l) => [l, top[l] - Math.abs(down[l])]))), 'Ojo con el exponente negativo de abajo: restar un negativo es sumar.'),
       { id: 'dominio-libre', given: [right, { kind: 'choice', id: 'libre' }], message: 'La simplificación está perfecta. Pero en el enunciado hay letras dividiendo, y no se puede dividir por cero.' },
-      ...(domain === 'ambas' ? (['a', 'b'] as const).map((id) => ({ id: 'dominio-parcial', given: [right, { kind: 'choice' as const, id }], message: 'La simplificación está perfecta. Falta una letra: un exponente negativo también es dividir.' })) : []),
+      ...(domain === 'ambas' ? (['a', 'b'] as const).map((id) => ({ id: 'dominio-parcial', given: [right, { kind: 'choice' as const, id }], message: `La simplificación está perfecta. ${missing(id === 'a' ? 'b' : 'a')}` })) : []),
     ],
   });
 }
