@@ -28,3 +28,11 @@ describe('texto con fórmulas', () => {
     for (const t of seen) expect(texToHtml(t, false), t).not.toContain('katex-error');
   });
 });
+
+test('una fórmula larga nunca se parte adentro de un paréntesis', () => {
+  const pieces = (tex: string) => texToHtml(tex, false).split('class="katex-base"').length - 1;
+  expect(pieces('(x + 2)')).toBe(1);
+  expect(pieces('(x + 2)^2 = 9')).toBe(2);
+  expect(pieces(String.raw`\cos\left(\frac{\pi}{3} + 1\right)`)).toBe(1);
+  expect(texToHtml(String.raw`((x + 2)^2 - 1)`, false)).not.toContain('katex-error');
+});

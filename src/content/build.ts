@@ -1,7 +1,7 @@
 import type { SkillId } from '../engine/skills';
 import { type Answer, check } from '../math/answer';
 import { type Rat, rat, toTex } from '../math/rational';
-import type { Difficulty, Exercise, Field, Mistake, Mode, Rich, Step } from './types';
+import type { Difficulty, Exercise, Field, Generator, Mistake, Mode, Rich, Step } from './types';
 
 /** Plantilla que deja las barras de LaTeX como están. */
 export const T = String.raw;
@@ -69,3 +69,23 @@ export const mix = (seed: number, ...salt: (string | number)[]): number => {
   for (const ch of salt.join('|')) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0;
   return h >>> 0;
 };
+
+/** Huella corta de un enunciado: permite reconocerlo sin tenerlo escrito. */
+export const fingerprint = (text: string): string => {
+  let h = 0x811c9dc5;
+  for (const c of text) h = Math.imul(h ^ c.codePointAt(0)!, 0x01000193) >>> 0;
+  return h.toString(16);
+};
+/** Enunciados de parciales reales que el sorteo podría repetir justo. */
+export const REAL: string[] = ['8a4e895f', 'e9073407', 'fc8180c7'];
+
+/** Si sale justo un enunciado real, sortea otro. */
+export const notReal = (g: Generator, real = REAL): Generator => ({
+  ...g,
+  make(seed, d) {
+    const first = g.make(seed, d);
+    let ex = first;
+    for (let i = 1; real.includes(fingerprint(ex.prompt)); i++) ex = g.make(mix(seed, 'otro', i), d);
+    return { ...ex, seed, key: first.key };
+  },
+});

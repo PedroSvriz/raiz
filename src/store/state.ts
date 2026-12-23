@@ -2,7 +2,8 @@ import type { Attempt, Outcome } from '../engine/attempt';
 import type { DiagnosticState } from '../engine/diagnostic';
 import { type Skills, initialSkills } from '../engine/mastery';
 import { type Streak, initialStreak } from '../engine/rewards';
-import type { Session } from '../engine/session';
+import type { Session, Twin } from '../engine/session';
+import type { Mock } from '../engine/simulacro';
 import type { SkillId } from '../engine/skills';
 
 export interface LogEntry {
@@ -37,6 +38,9 @@ export interface AppState {
   settings: Settings;
   /** El mini parcial en curso, o terminado y sin cerrar; null si no hay ninguno. */
   diagnostic: DiagnosticState | null;
+  simulacro: Mock | null;
+  /** Lo que falló en el simulacro: vuelve al empezar la próxima sesión. */
+  pending: Twin[];
   session: Session | null;
   attempt: Attempt | null;
   lastBackupDay: number | null;
@@ -46,7 +50,7 @@ export const initialState = (): AppState => ({
   version: 1, examDate: null, anchor: null, onboarded: false,
   skills: initialSkills(), streak: initialStreak(), points: 0, owned: [],
   settings: { theme: 'oscuro', sound: false, vibration: true, color: null, icon: null },
-  diagnostic: null, session: null, attempt: null, lastBackupDay: null,
+  diagnostic: null, simulacro: null, pending: [], session: null, attempt: null, lastBackupDay: null,
 });
 
 /** Completa lo que falte de una versión anterior. */

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { showAnswer } from '../content/show';
+import type { Exercise as ExerciseData } from '../content/types';
 import { SURPRISES, levelOf, shownStreak } from '../engine/rewards';
 import type { Activity } from '../engine/session';
 import { type SkillId, skill } from '../engine/skills';
@@ -12,6 +13,15 @@ import { dispatch, env } from './store';
 
 const PLANNED = 10;
 const SLOTS = { entrada: 'Para entrar en calor', nuevo: 'Lo nuevo', mezcla: 'De todo un poco', cierre: 'La última', gemelo: 'Uno parecido al de antes', rescate: 'Uno que ya te sale' };
+
+/** El resultado de un ejercicio, escrito o dibujado. */
+export function Correct({ ex }: { ex: ExerciseData }) {
+  return <>{ex.fields.map((f, i) => {
+    const drawing = f.answer.kind === 'choice' && f.options?.find((o) => f.answer.kind === 'choice' && o.id === f.answer.id)?.figure;
+    if (drawing) return <Figure key={i} svg={drawing} />;
+    return <span key={i}>{i > 0 && ' · '}{f.label && <RichText text={`${f.label}: `} />}<RichText text={showAnswer(f)} big /></span>;
+  })}</>;
+}
 
 function Exercise({ model, onUses }: { model: Model; onUses: (id: SkillId) => void }) {
   const { attempt: a } = model.app;
@@ -29,11 +39,6 @@ function Exercise({ model, onUses }: { model: Model; onUses: (id: SkillId) => vo
   const solved = ex.steps.slice(0, done ? (a!.outcome === 'pasos' ? ex.steps.length : 0) : stepIndex);
   const [showAll, setShowAll] = useState(false);
   const dontGet = <button type="button" class="boton" onClick={() => dispatch({ type: 'no-entiendo' })}>No entiendo</button>;
-  const answer = ex.fields.map((f, i) => {
-    const drawing = f.answer.kind === 'choice' && f.options?.find((o) => f.answer.kind === 'choice' && o.id === f.answer.id)?.figure;
-    if (drawing) return <Figure key={i} svg={drawing} />;
-    return <span key={i}>{i > 0 && ' · '}{f.label && <RichText text={`${f.label}: `} />}<RichText text={showAnswer(f)} big /></span>;
-  });
 
   return (
     <div class="pantalla">
@@ -53,7 +58,7 @@ function Exercise({ model, onUses }: { model: Model; onUses: (id: SkillId) => vo
         {done && (
           <div class={`resultado ${good ? 'resultado-bien' : ''}`} data-testid="resultado" role="status">
             <p class="resultado-titulo">{a!.outcome === 'limpio' ? '¡Bien!' : a!.outcome === 'pista' ? '¡Ahora sí!' : 'Resuelto, paso por paso'}</p>
-            <p class="resultado-valor">{answer}</p>
+            <p class="resultado-valor"><Correct ex={ex} /></p>
             {gained && <p class="ganado">+{gained.points} puntos</p>}
             {gained?.learned && <p>Aprendiste <strong>{skill(gained.learned).name}</strong>. Mañana la repasás.</p>}
             {gained?.level && <p>Subiste de nivel: <strong>{gained.level}</strong>.</p>}

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import { dayOf } from '../engine/day';
 import { makeRng } from '../engine/rng';
-import { commit, load } from '../store/db';
-import { initialState } from '../store/state';
+import { allLogs, commit, load } from '../store/db';
+import { type LogEntry, initialState } from '../store/state';
 import { type Action, type Env, type Model, open, reduce } from './reducer';
 
 const forced = import.meta.env.DEV ? new URLSearchParams(location.search).get('seed') : null;
@@ -10,6 +10,7 @@ const rng = makeRng(forced ? Number(forced) : Math.floor(Math.random() * 2 ** 31
 export const env = (): Env => ({ today: dayOf(new Date()), now: Date.now(), rng });
 
 let model: Model | null = null;
+let log: LogEntry[] = [];
 let failed = false;
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((f) => f());
@@ -26,7 +27,9 @@ function save(entry?: Parameters<typeof commit>[1]) {
 
 export async function boot(): Promise<void> {
   try {
-    model = open(await load(), env());
+    const [saved, entries] = await Promise.all([load(), allLogs()]);
+    log = entries;
+    model = open(saved, env());
     save();
     void navigator.storage?.persist?.().catch(() => false);
   } catch {
@@ -42,11 +45,12 @@ export function dispatch(action: Action): void {
   const before = model.app;
   const { model: after, entry } = reduce(model, action, env());
   model = after;
+  if (entry) log = [...log, entry];
   if (after.app !== before || entry) save(entry);
   notify();
 }
 
-export function useModel(): { model: Model | null; failed: boolean } {
+export function useModel(): { model: Model | null; log: LogEntry[]; failed: boolean } {
   const [, refresh] = useState(0);
   useEffect(() => {
     const f = () => refresh((n) => n + 1);
@@ -54,5 +58,5 @@ export function useModel(): { model: Model | null; failed: boolean } {
     f();
     return () => { listeners.delete(f); };
   }, []);
-  return { model, failed };
+  return { model, log, failed };
 }

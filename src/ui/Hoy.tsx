@@ -3,11 +3,13 @@ import { dueSkills } from '../engine/mastery';
 import { isComeback, shownStreak } from '../engine/rewards';
 import { upcomingLesson } from '../engine/session';
 import { skill } from '../engine/skills';
+import type { LogEntry } from '../store/state';
+import { Medidor } from './Parcial';
 import { plant } from './Practice';
 import type { Model } from './reducer';
 import { dispatch, env } from './store';
 
-export function Hoy({ model }: { model: Model }) {
+export function Hoy({ model, log, onMeter }: { model: Model; log: LogEntry[]; onMeter: () => void }) {
   const { app } = model;
   const { today } = env();
   const examDay = examDayOf(app.examDate, today);
@@ -25,6 +27,7 @@ export function Hoy({ model }: { model: Model }) {
           <div><p class="racha-dias">{days} {days === 1 ? 'día' : 'días'}</p>
             <p class="suave">{back ? `Tu récord es ${app.streak.best}. Ya practicaste ${app.streak.totalDays} días en total.` : app.streak.shields > 0 ? `${app.streak.shields} ${app.streak.shields === 1 ? 'protector' : 'protectores'} por si un día no podés` : 'de racha'}</p></div>
         </div>
+        <button type="button" class="medidor-boton" onClick={onMeter}><Medidor model={model} log={log} /></button>
         <section class="plan">
           <p class="suave">{back ? 'Arrancamos con algo fácil' : doneToday ? 'Lo de hoy ya está. Si querés más:' : 'Hoy'}</p>
           <h1>{plan}</h1>

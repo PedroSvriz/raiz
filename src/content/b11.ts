@@ -2,7 +2,7 @@ import { makeRng } from '../engine/rng';
 import type { Answer } from '../math/answer';
 import { evalTex, formulas } from '../math/texeval';
 import { rat } from '../math/rational';
-import { T, choose, exercise, field, mix, num, par } from './build';
+import { T, choose, exercise, field, mix, notReal, num, par } from './build';
 import { monoTex } from './show';
 import type { Difficulty, Exercise, Generator, Mistake, SkillContent, Step } from './types';
 import { sameMono } from './verify';
@@ -171,7 +171,7 @@ const generators: Generator[] = [
       }
     },
   },
-  {
+  notReal({
     variant: 'parcial',
     verify: (ex) => {
       const f = formulas(ex.prompt)[0];
@@ -197,7 +197,7 @@ const generators: Generator[] = [
         if (![0, 1].includes(a) && (d === 1 || ![0, 1].includes(b)) && Math.max(Math.abs(a), Math.abs(b)) <= 16 && (d < 3 || tops.every((e) => e > 1))) return parcial(shape, d, seed);
       }
     },
-  },
+  }),
 ];
 
 export const B11: SkillContent = {

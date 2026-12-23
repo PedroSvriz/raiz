@@ -1,7 +1,7 @@
 import { makeRng } from '../engine/rng';
 import { type Rat, add, mul, rat, sub, toTex } from '../math/rational';
 import { evalTex, formulas, near } from '../math/texeval';
-import { T, exercise, field, frac, mix, num, par, plus, polyTex } from './build';
+import { T, exercise, field, frac, mix, notReal, num, par, plus, polyTex } from './build';
 import { linearSteps, solve } from './b08';
 import type { Difficulty, Exercise, Generator, Mistake, SkillContent } from './types';
 import { solvesLinear, val } from './verify';
@@ -166,7 +166,7 @@ const generators: Generator[] = [
       }
     },
   },
-  {
+  notReal({
     variant: 'parametro',
     verify: (ex) => {
       const x = Number(/x = (-?\d+)/.exec(ex.prompt)![1]);
@@ -188,7 +188,7 @@ const generators: Generator[] = [
         if (m > 1 && (d !== 3 || p.d > 1) && u.d === 1 && u.n !== 0 && k.n !== 0 && Math.abs(k.n) <= 60) return parametro(v, d, seed);
       }
     },
-  },
+  }),
 ];
 
 export const B9: SkillContent = {

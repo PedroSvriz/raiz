@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'vitest';
+import { itemOf } from '../../src/content/exam';
+import { REGISTRY } from '../../src/content/registry';
 import type { Outcome } from '../../src/engine/attempt';
 import { type SkillState, type Skills, applyLesson, applyRead, applyReview, initialSkills, isLearned } from '../../src/engine/mastery';
 import { makeRng } from '../../src/engine/rng';
@@ -196,4 +198,23 @@ test('se puede guardar y recuperar en cualquier momento', () => {
   const ctx: Context = { skills: withLearned(5, 'firme', 99), today: 100, now: 0, examDay: null, rng: makeRng(1), registry: fakeRegistry };
   const s = next(newSession('completa', 0), ctx);
   expect(JSON.parse(JSON.stringify(s))).toEqual(s);
+});
+
+describe('ejercicios con la forma del parcial', () => {
+  const forms = (skills: Skills, seed: number, o = {}) => play(skills, { rng: makeRng(seed), registry: REGISTRY, ...o }).ex.filter((e) => itemOf(e.exercise));
+  test('aparecen en la mezcla, uno por sesión, cuando las habilidades del ítem están aprendidas', () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 30; seed++) {
+      const found = forms(withLearned(14, 'firme', 110), seed);
+      expect(found.map((e) => e.slot)).toEqual(['mezcla']);
+      seen.add(itemOf(found[0].exercise)!);
+    }
+    expect([...seen].sort()).toEqual(['1a', '1b', '1c']);
+  });
+  test('no aparecen si falta aprender algo, ni al volver después de un corte', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      expect(forms(withLearned(8, 'firme', 110), seed)).toEqual([]);
+      expect(forms(withLearned(14, 'firme', 110), seed, { comeback: true })).toEqual([]);
+    }
+  });
 });

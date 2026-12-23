@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { num } from '../../src/content/build';
+import { REGISTRY } from '../../src/content/registry';
+import { start } from '../../src/engine/attempt';
+import { newSession } from '../../src/engine/session';
 import { type Answer, parse } from '../../src/math/answer';
 import { rat } from '../../src/math/rational';
 import { makeRng } from '../../src/engine/rng';
@@ -22,7 +25,7 @@ const alEjercicio = () => run(nuevo(), [{ type: 'empezar', mode: 'completa' }, {
 test('empezar lleva a las tarjetas, al ejemplo y al ejercicio', () => {
   let m = run(nuevo(), [{ type: 'empezar', mode: 'completa' }]).m;
   expect(m.app.session!.current).toEqual({ type: 'tarjetas', skill: 'B1' });
-  expect(m.view.practicing).toBe(true);
+  expect(m.view.screen).toBe('practica');
   m = run(m, [{ type: 'leido' }]).m;
   expect(m.app.session!.current).toMatchObject({ type: 'resuelto' });
   m = run(m, [{ type: 'leido' }]).m;
@@ -93,7 +96,7 @@ test('terminar la sesión y salir vuelve a Hoy', () => {
   expect(m.app.session!.current).toEqual({ type: 'fin' });
   expect(m.app.skills.B1.status).toBe('aprendida');
   const out = run(m, [{ type: 'salir' }]).m;
-  expect(out.view.practicing).toBe(false);
+  expect(out.view.screen).toBe('inicio');
   expect(out.app).toMatchObject({ session: null, attempt: null });
 });
 
@@ -111,22 +114,22 @@ describe('salir y volver', () => {
   test('al reabrir a mitad de un ejercicio sigue el mismo, aunque hayan pasado horas', () => {
     const m = alEjercicio();
     const later = open(m.app, env({ now: 5 * 3_600_000 }));
-    expect(later.view.practicing).toBe(true);
+    expect(later.view.screen).toBe('practica');
     expect(later.app.attempt!.ex.key).toBe(m.app.attempt!.ex.key);
     const r = run(later, [{ type: 'responder', given: right(m) }, { type: 'seguir' }], env({ now: 5 * 3_600_000 }));
     expect(r.m.app.session!.current).toMatchObject({ type: 'ejercicio', slot: 'nuevo' });
   });
   test('una sesión ya terminada no se reabre', () => {
     const m = open(whole(nuevo()).app, env());
-    expect(m.view.practicing).toBe(false);
+    expect(m.view.screen).toBe('inicio');
     expect(m.app.session).toBeNull();
   });
   test('salir a mitad deja la sesión para seguirla', () => {
     const m = alEjercicio();
     const out = run(m, [{ type: 'salir' }]).m;
-    expect(out.view.practicing).toBe(false);
+    expect(out.view.screen).toBe('inicio');
     const back = run(out, [{ type: 'seguir-sesion' }]).m;
-    expect(back.view.practicing).toBe(true);
+    expect(back.view.screen).toBe('practica');
     expect(back.app.attempt).toEqual(m.app.attempt);
   });
 });
@@ -153,10 +156,10 @@ describe('mini parcial', () => {
     const m = through(begin(), answer);
     expect(Object.values(m.app.skills).every((s) => s.status === 'aprendida')).toBe(true);
     expect(m.app).toMatchObject({ points: 0, streak: { current: 0 } });
-    expect(m.view.testing).toBe(true);
+    expect(m.view.screen).toBe('diagnostico');
     const out = run(m, [{ type: 'diagnostico-listo' }]).m;
     expect(out.app.diagnostic).toBeNull();
-    expect(out.view.testing).toBe(false);
+    expect(out.view.screen).toBe('inicio');
   });
   test('«todavía no lo sé» avanza sin decir nada', () => {
     const m = begin();
@@ -180,10 +183,57 @@ describe('mini parcial', () => {
   });
   test('salir lo guarda, y al reabrir la app retoma la misma pregunta', () => {
     const m = run(begin(), [{ type: 'diagnostico-responder', given: null }, { type: 'salir' }]).m;
-    expect(m.view.testing).toBe(false);
+    expect(m.view.screen).toBe('inicio');
     const back = open(m.app, env());
-    expect(back.view.testing).toBe(true);
+    expect(back.view.screen).toBe('diagnostico');
     expect(back.app.diagnostic!.current).toEqual(m.app.diagnostic!.current);
     expect(run(m, [{ type: 'diagnostico-empezar' }]).m.app.diagnostic).toEqual(m.app.diagnostic);
   });
+});
+
+describe('simulacro', () => {
+  const skills = withLearned(14, 'firme', 110);
+  const begin = () => run(open({ ...initialState(), onboarded: true, skills }, env()), [{ type: 'simulacro-empezar' }, { type: 'simulacro-cargar' }]).m;
+  const good = (m: Model): Answer[] => { const s = m.app.simulacro!; return s.items[s.at].exercise.fields.map((f) => f.answer); };
+
+  test('lo que sale bien queda en el registro con su ítem, y suma', () => {
+    const { m, log } = run(begin(), [{ type: 'simulacro-responder', given: good(begin()) }]);
+    const { id, exercise } = m.app.simulacro!.items[0];
+    expect(log).toEqual([{ day: 100, skill: exercise.skill, variant: exercise.variant, outcome: 'limpio', helped: false, examItem: id }]);
+    expect(m.app.points).toBeGreaterThan(0);
+    expect(m.app.streak.current).toBe(1);
+  });
+  test('lo que falló vuelve en la sesión siguiente, una sola vez', () => {
+    let { m, log } = run(begin(), [{ type: 'simulacro-responder', given: null }]);
+    expect(log[0]).toMatchObject({ outcome: 'pasos' });
+    const failed = m.app.simulacro!.items[0].exercise;
+    expect(m.app.skills[failed.skill]).toMatchObject({ status: 'aprendida', due: 101 });
+    m = run(m, [{ type: 'simulacro-seguir' }, { type: 'simulacro-responder', given: null }, { type: 'simulacro-seguir' }, { type: 'simulacro-cerrar' }]).m;
+    expect(m.app.simulacro).toBeNull();
+    m = run(m, [{ type: 'empezar', mode: 'completa' }]).m;
+    expect(m.app.session!.twins.length + 1).toBe(2);
+    expect(m.app.session!.current).toMatchObject({ type: 'ejercicio', slot: 'gemelo', exercise: { skill: failed.skill, variant: failed.variant } });
+    expect(m.app.pending).toEqual([]);
+  });
+  test('si el tema todavía no se vio, no cae en la sesión: primero hay que aprenderlo', () => {
+    let m = run(open({ ...initialState(), onboarded: true }, env()), [{ type: 'simulacro-empezar' }, { type: 'simulacro-cargar' }]).m;
+    m = run(m, [{ type: 'simulacro-responder', given: null }]).m;
+    expect(m.app.pending).toEqual([]);
+    expect(m.app.skills).toEqual(initialState().skills);
+  });
+  test('salir lo guarda y al reabrir sigue donde estaba', () => {
+    const m = run(begin(), [{ type: 'salir' }]).m;
+    expect(m.view.screen).toBe('inicio');
+    expect(open(m.app, env()).view.screen).toBe('simulacro');
+    expect(run(m, [{ type: 'simulacro-empezar' }]).m.app.simulacro).toEqual(m.app.simulacro);
+    expect(run(m, [{ type: 'simulacro-cerrar' }]).m.app.simulacro).toBeNull();
+  });
+});
+
+test('un ejercicio entero con la forma del parcial queda anotado con su ítem; en partes, no', () => {
+  const ex = REGISTRY.B11!.generators.find((g) => g.variant === 'parcial')!.make(4, 3);
+  const at = (stage: 4 | 5) => ({ ...initialState(), onboarded: true, skills: withLearned(14, 'firme', 110), attempt: start(ex, stage === 5 ? 0 : 1), session: { ...newSession('completa', 0), current: { type: 'ejercicio' as const, slot: 'mezcla' as const, stage, exercise: ex } } });
+  const entry = (stage: 4 | 5) => run(open(at(stage), env()), Array.from({ length: 12 }, (): Action => ({ type: 'responder', given: ex.fields.map((f) => f.answer) }))).log[0];
+  expect(entry(5)).toMatchObject({ examItem: '1c', outcome: 'limpio' });
+  expect(entry(4)?.examItem).toBeUndefined();
 });

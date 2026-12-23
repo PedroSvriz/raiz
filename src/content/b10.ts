@@ -2,7 +2,7 @@ import { makeRng } from '../engine/rng';
 import type { Answer } from '../math/answer';
 import { type Rat, eq, rat, toTex } from '../math/rational';
 import { formulas } from '../math/texeval';
-import { T, choose, exercise, field, mix, num, par, plus, polyTex } from './build';
+import { T, choose, exercise, field, mix, notReal, num, par, plus, polyTex } from './build';
 import type { Difficulty, Exercise, Generator, Mistake, SkillContent, Step } from './types';
 import { realRoots, solvesQuadratic, val } from './verify';
 
@@ -232,7 +232,7 @@ const generators: Generator[] = [
       }
     },
   },
-  {
+  notReal({
     variant: 'parcial', verify: solvesQuadratic,
     make(seed, d) {
       const r = makeRng(mix(seed, 'B10', 'parcial', d));
@@ -244,7 +244,7 @@ const generators: Generator[] = [
         if (roots && B !== 0 && C !== 0 && roots.every((x) => x.d === 1 && Math.abs(x.n) <= 20)) return parcial(shape, [roots[0].n, roots[1].n], d, seed);
       }
     },
-  },
+  }),
 ];
 
 export const B10: SkillContent = {

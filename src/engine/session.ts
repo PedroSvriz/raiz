@@ -1,4 +1,5 @@
 import { toFindError, toOrder } from '../content/formats';
+import { type ExamItem, READY_ITEMS, mainSkill } from '../content/exam';
 import { REGISTRY } from '../content/registry';
 import type { Difficulty, Exercise, SkillContent } from '../content/types';
 import type { Outcome } from './attempt';
@@ -16,7 +17,7 @@ export type Activity =
   | { type: 'fin' };
 
 export interface Done { skill: SkillId; slot: Slot; outcome: Outcome }
-interface Twin { skill: SkillId; variant: string; difficulty: Difficulty; after: number }
+export interface Twin { skill: SkillId; variant: string; difficulty: Difficulty; after: number }
 
 export interface Session {
   mode: 'completa' | 'uno';
@@ -58,8 +59,8 @@ const MAX_BEFORE_CLOSING = 12;
 /** Lo que más rápido habilita ítems del parcial. */
 export const SHORT_PATH: SkillId[] = ['B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B10', 'B8', 'B9', 'B11', 'B12', 'B13', 'B14', 'B7'];
 
-export const newSession = (mode: Session['mode'], now: number, comeback = false): Session => ({
-  mode, startedAt: now, comeback, done: [], twins: [], current: null, queue: null, lesson: null, rescuedAt: 0, offered: [], detour: null,
+export const newSession = (mode: Session['mode'], now: number, comeback = false, twins: Twin[] = []): Session => ({
+  mode, startedAt: now, comeback, done: [], twins, current: null, queue: null, lesson: null, rescuedAt: 0, offered: [], detour: null,
 });
 
 /** La habilidad nueva que toca: la que quedó empezada o, si no, la primera que ya se puede abrir. */
@@ -100,6 +101,9 @@ export function next(s: Session, ctx: Context): Session {
     }
     return { type: 'ejercicio', slot, stage, exercise };
   }
+
+  const examForm = (i: ExamItem): Activity =>
+    ({ type: 'ejercicio', slot: 'mezcla', stage: 5, exercise: i.generator!.make(rng.int(1, 1_000_000_000), 3) });
 
   const review = (id: SkillId, slot: Slot): Activity =>
     make(id, slot, 5, slot === 'entrada' || slot === 'cierre' || slot === 'rescate' ? 1 : skills[id].status === 'dominada' ? 3 : 2);
@@ -164,6 +168,10 @@ export function next(s: Session, ctx: Context): Session {
     const fresh = learnedIds.filter((id) => !used.includes(id));
     // Si quedaron repasos pendientes afuera de los elegidos, la mezcla no los suma: nunca más de 5 por sesión.
     const overdue = dueSkills(skills, ctx.today, ctx.examDay);
+    // El segundo de la mezcla tiene la forma del parcial, si ya se aprendió todo lo que pide algún ítem.
+    const items = READY_ITEMS.filter((i) => (i.skills as SkillId[]).every((id) => isLearned(skills[id]))
+      && !used.includes(mainSkill(i)) && (queue.includes(mainSkill(i)) || !overdue.includes(mainSkill(i))));
+    if (used.length === 1 && !s.comeback && items.length) return go(examForm(rng.pick(items)));
     const allowed = (fresh.length ? fresh : learnedIds).filter((id) => queue.includes(id) || !overdue.includes(id));
     const pending = allowed.filter((id) => queue.includes(id) && overdue.includes(id));
     const pool = pending.length ? pending : allowed.length ? allowed : queue.length ? queue : learnedIds;

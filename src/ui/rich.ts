@@ -16,12 +16,15 @@ export function parseRich(rich: string): Piece[] {
   return out;
 }
 
+/** Agrupa cada paréntesis para que el renglón no se corte adentro. */
+const whole = (tex: string) => (tex.includes('\\left') ? tex : tex.replace(/\([^()]*\)/g, '{$&}'));
+
 const cache = new Map<string, string>();
 export function texToHtml(tex: string, big: boolean): string {
   const key = `${big}|${tex}`;
   let html = cache.get(key);
   if (html === undefined) {
-    html = katex.renderToString(big ? `\\displaystyle ${tex}` : tex, { throwOnError: false, strict: 'ignore' });
+    html = katex.renderToString(big ? `\\displaystyle ${whole(tex)}` : whole(tex), { throwOnError: false, strict: 'ignore' });
     if (cache.size > 500) cache.clear();
     cache.set(key, html);
   }
