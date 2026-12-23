@@ -1,6 +1,6 @@
 import { SKILLS } from '../engine/skills';
 import { allLogs, load, replaceAll } from './db';
-import { type AppState, type LogEntry, complete } from './state';
+import { type AppState, type LogEntry, complete, settled } from './state';
 
 const VERSION = 1;
 type Obj = Record<string, unknown>;
@@ -27,9 +27,6 @@ const isState = (x: unknown) => isObj(x)
 const isEntry = (x: unknown) => isObj(x)
   && isNum(x.day) && oneOf(...ids)(x.skill) && isText(x.variant) && oneOf('limpio', 'pista', 'pasos')(x.outcome) && typeof x.helped === 'boolean'
   && [x.mistakeId, x.examItem].every((v) => v === undefined || isText(v));
-
-/** Lo que está a medio hacer dura unos minutos y no hace falta en la copia. */
-const settled = (s: AppState): AppState => ({ ...s, session: null, attempt: null, diagnostic: null, simulacro: null, pending: [] });
 
 const REMIND_DAYS = 14;
 /** Pasaron dos semanas desde la última copia o, si no hay ninguna, desde la primera práctica. */

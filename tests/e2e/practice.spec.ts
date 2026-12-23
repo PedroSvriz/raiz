@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { initialSkills } from '../../src/engine/mastery';
 import { fill, finishSession, saved, seed, type } from './util';
 
 const ok = { name: 'OK', exact: true };
@@ -78,8 +79,8 @@ test('la sesión termina con «Listo por hoy» y la racha en 1', async ({ page }
 
 test('la marca de un paso abre la tarjeta de esa habilidad y al cerrarla se vuelve', async ({ page }) => {
   const learned = { status: 'aprendida', stage: 5, streak: 0, interval: 0, due: 99999, learnedOn: 1, lastSeen: 1 } as const;
-  const s = await saved(page);
-  await seed(page, { onboarded: true, skills: { ...s.skills, B1: learned, B2: { ...s.skills.B2, status: 'aprendiendo', stage: 2 } } });
+  const skills = initialSkills();
+  await seed(page, { onboarded: true, skills: { ...skills, B1: learned, B2: { ...skills.B2, status: 'aprendiendo', stage: 2 } } });
   await page.getByRole('button', { name: /Empezar/ }).tap();
   await expect(page.getByText('Ejemplo resuelto')).toBeVisible();
   for (let i = 0; i < 3 && !(await page.getByTestId('usa-B1').count()); i++) await page.getByTestId('seguir').tap();

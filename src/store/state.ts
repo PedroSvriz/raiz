@@ -67,3 +67,6 @@ export function complete(saved: Partial<AppState>): AppState {
     settings: { ...base.settings, ...saved.settings },
   };
 }
+
+/** Sin lo que está a medio hacer, que dura unos minutos: no viaja en la copia, y es lo primero que se descarta si algo no abre. */
+export const settled = (s: AppState): AppState => ({ ...s, session: null, attempt: null, diagnostic: null, simulacro: null, pending: [] });

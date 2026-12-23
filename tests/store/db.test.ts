@@ -32,3 +32,25 @@ test('un estado guardado por una versión con menos datos se completa', async ()
   expect(s).toMatchObject({ points: 7, owned: [], settings: { ...settings, sound: false } });
   expect(owned).toEqual([]);
 });
+test('una copia abierta de antes no pisa lo que guardó otra: avisa, y después de leer puede seguir', async () => {
+  const [a, b] = [await fresh(), await fresh()];
+  await a.load();
+  await b.load();
+  await a.commit({ ...a.initialState(), points: 10 }, entry);
+  expect(await b.outdated()).toBe(true);
+  await expect(b.commit(b.initialState(), entry)).rejects.toBeInstanceOf(b.Stale);
+  expect((await b.load()).points).toBe(10);
+  expect(await b.allLogs()).toEqual([entry]);
+  expect(await b.outdated()).toBe(false);
+  await b.commit({ ...b.initialState(), points: 20 });
+  expect((await a.load()).points).toBe(20);
+});
+test('recuperar una copia también deja atrás a las demás', async () => {
+  const [a, b] = [await fresh(), await fresh()];
+  await a.commit(a.initialState());
+  await b.load();
+  await a.replaceAll({ ...a.initialState(), points: 90 }, []);
+  await expect(b.commit(b.initialState())).rejects.toBeInstanceOf(b.Stale);
+  await a.commit({ ...a.initialState(), points: 95 });
+  expect((await b.load()).points).toBe(95);
+});

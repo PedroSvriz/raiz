@@ -1,3 +1,4 @@
+import { Component } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { SURPRISES } from '../engine/rewards';
 import { Camino } from './Camino';
@@ -7,14 +8,25 @@ import { Onboarding } from './Onboarding';
 import { Parcial } from './Parcial';
 import { Practice } from './Practice';
 import { Simulacro } from './Simulacro';
+import { Trouble } from './Trouble';
 import { Yo } from './Yo';
-import { useModel } from './store';
+import { rescue, useModel } from './store';
 
 const TABS = [['hoy', 'Hoy'], ['camino', 'Camino'], ['parcial', 'Parcial'], ['yo', 'Yo']] as const;
 export type Tab = (typeof TABS)[number][0];
 
-export function App() {
-  const { model, log, failed } = useModel();
+/** Si una pantalla falla al dibujarse, la app no queda en blanco. */
+export class App extends Component<object, { tries: number }> {
+  state = { tries: 0 };
+  componentDidCatch(error: unknown) {
+    rescue(error);
+    this.setState((s) => ({ tries: s.tries + 1 }));
+  }
+  render() { return <Screens key={this.state.tries} />; }
+}
+
+function Screens() {
+  const { model, log, failed, trouble } = useModel();
   const [tab, setTab] = useState<Tab>('hoy');
   const settings = model?.app.settings;
   useEffect(() => {
@@ -24,6 +36,7 @@ export function App() {
     root.dataset.color = SURPRISES.find((s) => s.id === settings.color)?.value ?? 'menta';
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(root).getPropertyValue('--fondo').trim());
   }, [settings]);
+  if (trouble) return <Trouble kind={trouble} />;
   if (!model) return null;
   const { screen } = model.view;
   return (
