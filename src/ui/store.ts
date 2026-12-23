@@ -25,6 +25,9 @@ function save(entry?: Parameters<typeof commit>[1]) {
   );
 }
 
+/** Qué se está viendo; null mientras arranca. */
+export const screen = () => model?.view.screen ?? null;
+
 /** Espera a que termine de guardarse lo último. */
 export const saving = () => queue;
 

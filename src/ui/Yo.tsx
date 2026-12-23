@@ -71,6 +71,7 @@ export function Yo({ model, log }: { model: Model; log: LogEntry[] }) {
         <section class="grupo"><h2>Tu progreso</h2>
           <p class="suave">Se guarda solo en este celular. Si borrás los datos de Chrome, se pierde: guardá una copia cada tanto.</p>
           <div class="botones-col"><button type="button" class="boton" onClick={() => void saveBackup()}>Guardar una copia</button><Recover /></div></section>
+        <p class="suave" data-testid="version">Raíz, versión {__VERSION__}</p>
       </div>
     </main>
   );
