@@ -30,7 +30,11 @@ export interface AppState {
   examDate: string | null;
   /** «Después de…»: el momento del día elegido para practicar. */
   anchor: string | null;
+  /** Hora del recordatorio, «21:30». */
+  time: string | null;
   onboarded: boolean;
+  /** En qué parte de la primera vez está; no importa más cuando `onboarded` es verdadero. */
+  setup: 'hola' | 'fecha' | 'mini' | 'practica' | 'momento';
   skills: Skills;
   streak: Streak;
   points: number;
@@ -47,7 +51,7 @@ export interface AppState {
 }
 
 export const initialState = (): AppState => ({
-  version: 1, examDate: null, anchor: null, onboarded: false,
+  version: 1, examDate: null, anchor: null, time: null, onboarded: false, setup: 'hola',
   skills: initialSkills(), streak: initialStreak(), points: 0, owned: [],
   settings: { theme: 'oscuro', sound: false, vibration: true, color: null, icon: null },
   diagnostic: null, simulacro: null, pending: [], session: null, attempt: null, lastBackupDay: null,

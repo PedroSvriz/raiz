@@ -237,3 +237,34 @@ test('un ejercicio entero con la forma del parcial queda anotado con su ítem; e
   expect(entry(5)).toMatchObject({ examItem: '1c', outcome: 'limpio' });
   expect(entry(4)?.examItem).toBeUndefined();
 });
+
+describe('la primera vez', () => {
+  const first = () => open(initialState(), env());
+  const to = (setup: 'practica') => open({ ...initialState(), setup }, env());
+
+  test('del mini parcial se pasa a la práctica, y al terminarla, a elegir el momento', () => {
+    let m = run(first(), [{ type: 'ajustar', change: { examDate: '2027-03-15', setup: 'mini' } }, { type: 'diagnostico-empezar' }]).m;
+    while (!m.app.diagnostic!.done) m = run(m, [{ type: 'diagnostico-responder', given: null }]).m;
+    m = run(m, [{ type: 'diagnostico-listo' }]).m;
+    expect(m.app).toMatchObject({ examDate: '2027-03-15', setup: 'practica', onboarded: false });
+    m = run(m, [{ type: 'empezar', mode: 'primera' }, { type: 'leido' }, { type: 'leido' }]).m;
+    // Pasan 3 minutos: termina el ejercicio, hace uno fácil y cierra.
+    for (let i = 0; i < 2; i++) m = run(m, [{ type: 'responder', given: right(m) }, { type: 'seguir' }], env({ now: 3 * 60_000 })).m;
+    expect(m.app.session!.current).toEqual({ type: 'fin' });
+    m = run(m, [{ type: 'salir' }]).m;
+    expect(m.app.setup).toBe('momento');
+    m = run(m, [{ type: 'ajustar', change: { anchor: 'Después de cenar', time: '21:30', onboarded: true } }]).m;
+    expect(m.app).toMatchObject({ onboarded: true, anchor: 'Después de cenar', time: '21:30' });
+    expect(m.view.screen).toBe('inicio');
+  });
+  test('salir a mitad de la primera práctica no la da por terminada', () => {
+    const m = run(to('practica'), [{ type: 'empezar', mode: 'primera' }, { type: 'salir' }]).m;
+    expect(m.app.setup).toBe('practica');
+    expect(m.app.session).not.toBeNull();
+  });
+  test('después de la primera vez, el mini parcial y la práctica no la vuelven a abrir', () => {
+    const m = run(nuevo(), [{ type: 'diagnostico-empezar' }, { type: 'diagnostico-listo' }]).m;
+    expect(m.app.onboarded).toBe(true);
+    expect(m.app.setup).toBe(initialState().setup);
+  });
+});

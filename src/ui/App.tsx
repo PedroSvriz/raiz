@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'preact/hooks';
 import { SURPRISES } from '../engine/rewards';
+import { Camino } from './Camino';
 import { Diagnostic } from './Diagnostic';
 import { Hoy } from './Hoy';
+import { Onboarding } from './Onboarding';
 import { Parcial } from './Parcial';
 import { Practice } from './Practice';
 import { Simulacro } from './Simulacro';
+import { Yo } from './Yo';
 import { useModel } from './store';
 
-const TABS = [['hoy', 'Hoy'], ['parcial', 'Parcial']] as const;
-type Tab = (typeof TABS)[number][0];
+const TABS = [['hoy', 'Hoy'], ['camino', 'Camino'], ['parcial', 'Parcial'], ['yo', 'Yo']] as const;
+export type Tab = (typeof TABS)[number][0];
 
 export function App() {
   const { model, log, failed } = useModel();
@@ -29,8 +32,12 @@ export function App() {
       {screen === 'diagnostico' ? <Diagnostic model={model} />
         : screen === 'practica' ? <Practice model={model} />
           : screen === 'simulacro' ? <Simulacro model={model} />
-            : tab === 'parcial' ? <Parcial model={model} log={log} /> : <Hoy model={model} log={log} onMeter={() => setTab('parcial')} />}
-      {screen === 'inicio' && (
+            : !model.app.onboarded ? <Onboarding key={model.app.setup} model={model} />
+              : tab === 'camino' ? <Camino model={model} />
+                : tab === 'parcial' ? <Parcial model={model} log={log} />
+                  : tab === 'yo' ? <Yo model={model} log={log} />
+                    : <Hoy model={model} log={log} go={setTab} />}
+      {screen === 'inicio' && model.app.onboarded && (
         <nav class="abajo">{TABS.map(([id, name]) => <button key={id} type="button" class={tab === id ? 'elegida' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>{name}</button>)}</nav>
       )}
     </div>

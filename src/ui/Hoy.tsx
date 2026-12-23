@@ -1,15 +1,18 @@
-import { examDayOf } from '../engine/day';
+import { examDayOf, examPassed } from '../engine/day';
 import { dueSkills } from '../engine/mastery';
 import { isComeback, shownStreak } from '../engine/rewards';
 import { upcomingLesson } from '../engine/session';
 import { skill } from '../engine/skills';
+import { backupDue } from '../store/backup';
 import type { LogEntry } from '../store/state';
+import type { Tab } from './App';
 import { Medidor } from './Parcial';
 import { plant } from './Practice';
+import { countdown } from './Settings';
 import type { Model } from './reducer';
 import { dispatch, env } from './store';
 
-export function Hoy({ model, log, onMeter }: { model: Model; log: LogEntry[]; onMeter: () => void }) {
+export function Hoy({ model, log, go }: { model: Model; log: LogEntry[]; go: (tab: Tab) => void }) {
   const { app } = model;
   const { today } = env();
   const examDay = examDayOf(app.examDate, today);
@@ -18,6 +21,7 @@ export function Hoy({ model, log, onMeter }: { model: Model; log: LogEntry[]; on
   const due = Math.min(5, dueSkills(app.skills, today, examDay).length);
   const doneToday = app.streak.lastDay === today;
   const days = shownStreak(app.streak, today);
+  const left = countdown(app.examDate, today);
   const plan = lesson ? skill(lesson).name : 'Mezcla de todo lo que ya sabés';
   return (
     <main class="pantalla hoy">
@@ -27,9 +31,11 @@ export function Hoy({ model, log, onMeter }: { model: Model; log: LogEntry[]; on
           <div><p class="racha-dias">{days} {days === 1 ? 'día' : 'días'}</p>
             <p class="suave">{back ? `Tu récord es ${app.streak.best}. Ya practicaste ${app.streak.totalDays} días en total.` : app.streak.shields > 0 ? `${app.streak.shields} ${app.streak.shields === 1 ? 'protector' : 'protectores'} por si un día no podés` : 'de racha'}</p></div>
         </div>
-        <button type="button" class="medidor-boton" onClick={onMeter}><Medidor model={model} log={log} /></button>
+        <button type="button" class="medidor-boton" onClick={() => go('parcial')}><Medidor model={model} log={log} />{left && <p class="suave">{left}</p>}</button>
+        {examPassed(app.examDate, today) && <button type="button" class="nota" onClick={() => go('yo')}>La fecha del parcial ya pasó. ¿Ponemos la del próximo?</button>}
+        {backupDue(app, log, today) && <button type="button" class="nota" onClick={() => go('yo')}>Conviene guardar una copia de tu progreso. Toca una cada dos semanas.</button>}
         <section class="plan">
-          <p class="suave">{back ? 'Arrancamos con algo fácil' : doneToday ? 'Lo de hoy ya está. Si querés más:' : 'Hoy'}</p>
+          <p class="suave">{back ? 'Arrancamos con algo fácil' : doneToday ? 'Lo de hoy ya está. Si querés más:' : app.anchor ? `Hoy, ${app.anchor.toLowerCase()}` : 'Hoy'}</p>
           <h1>{plan}</h1>
           {due > 0 && <p>y {due} {due === 1 ? 'tema para repasar' : 'temas para repasar'}</p>}
         </section>

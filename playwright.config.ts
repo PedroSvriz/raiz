@@ -8,6 +8,7 @@ export default defineConfig({
   expect: { timeout: 5_000 },
   reporter: 'line',
   use: {
+    actionTimeout: 8_000,
     baseURL: 'http://localhost:5199',
     viewport: { width: 412, height: 915 },
     deviceScaleFactor: 2,

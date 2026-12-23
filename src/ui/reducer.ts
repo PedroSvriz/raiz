@@ -10,7 +10,7 @@ import { type Session, type Slot, acceptOffer, finish, newSession, next } from '
 import { type Check, answerMock, loadResults, nextMock, startMock, toggleCheck, toggleClock } from '../engine/simulacro';
 import type { SkillId } from '../engine/skills';
 import { type Answer, check } from '../math/answer';
-import type { AppState, LogEntry } from '../store/state';
+import type { AppState, LogEntry, Settings } from '../store/state';
 
 export interface Env { today: number; now: number; rng: Rng }
 
@@ -36,6 +36,7 @@ export type Action =
   | { type: 'repasar-previa' }
   | { type: 'salir' }
   | { type: 'usar'; id: string }
+  | { type: 'ajustar'; change: Partial<Pick<AppState, 'examDate' | 'anchor' | 'time' | 'setup' | 'onboarded' | 'lastBackupDay'>> & { settings?: Partial<Settings> } }
   | { type: 'diagnostico-empezar' }
   /** null es «Todavía no lo sé». */
   | { type: 'diagnostico-responder'; given: Answer[] | null }
@@ -161,7 +162,8 @@ export function reduce(m: Model, action: Action, env: Env): { model: Model; entr
       return { model: app.session ? advance(m, acceptOffer(app.session), env) : m };
     case 'salir': {
       const over = !app.session || app.session.current?.type === 'fin' || (app.session.mode === 'uno' && app.attempt?.phase === 'listo');
-      return { model: { app: over ? { ...app, session: null, attempt: null } : app, view: quiet } };
+      const first = over && !app.onboarded && app.session?.mode === 'primera';
+      return { model: { app: over ? { ...app, session: null, attempt: null, ...(first ? { setup: 'momento' as const } : {}) } : app, view: quiet } };
     }
     case 'diagnostico-empezar':
       return { model: { app: { ...app, session: null, attempt: null, diagnostic: app.diagnostic ?? startDiagnostic(env.rng) }, view: { ...quiet, screen: 'diagnostico' } } };
@@ -173,7 +175,11 @@ export function reduce(m: Model, action: Action, env: Env): { model: Model; entr
       return { model: { app: { ...app, diagnostic, skills }, view } };
     }
     case 'diagnostico-listo':
-      return { model: { app: { ...app, diagnostic: null }, view: quiet } };
+      return { model: { app: { ...app, diagnostic: null, ...(app.onboarded ? {} : { setup: 'practica' as const }) }, view: quiet } };
+    case 'ajustar': {
+      const { settings, ...rest } = action.change;
+      return { model: { app: { ...app, ...rest, settings: { ...app.settings, ...settings } }, view } };
+    }
     case 'simulacro-empezar':
       return { model: { app: { ...app, simulacro: app.simulacro ?? startMock(env.rng, env.now) }, view: { ...quiet, screen: 'simulacro' } } };
     case 'simulacro-responder': {

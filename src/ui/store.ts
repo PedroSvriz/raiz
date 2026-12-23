@@ -25,6 +25,9 @@ function save(entry?: Parameters<typeof commit>[1]) {
   );
 }
 
+/** Espera a que termine de guardarse lo último. */
+export const saving = () => queue;
+
 export async function boot(): Promise<void> {
   try {
     const [saved, entries] = await Promise.all([load(), allLogs()]);

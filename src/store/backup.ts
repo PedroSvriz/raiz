@@ -21,6 +21,7 @@ const isState = (x: unknown) => isObj(x)
   && isObj(x.skills) && ids.every((id) => isSkill((x.skills as Obj)[id]))
   && isObj(x.streak) && ['current', 'best', 'totalDays', 'shields', 'toShield'].every((k) => isNum((x.streak as Obj)[k])) && orNull(isNum)(x.streak.lastDay)
   && isNum(x.points) && Array.isArray(x.owned) && x.owned.every(isText) && isObj(x.settings)
+  && [x.time, x.setup].every((v) => v === undefined || orNull(isText)(v)) && (x.lastBackupDay === undefined || orNull(isNum)(x.lastBackupDay))
   && orNull(isText)(x.examDate) && orNull(isText)(x.anchor) && typeof x.onboarded === 'boolean';
 
 const isEntry = (x: unknown) => isObj(x)
@@ -29,6 +30,13 @@ const isEntry = (x: unknown) => isObj(x)
 
 /** Lo que está a medio hacer dura unos minutos y no hace falta en la copia. */
 const settled = (s: AppState): AppState => ({ ...s, session: null, attempt: null, diagnostic: null, simulacro: null, pending: [] });
+
+const REMIND_DAYS = 14;
+/** Pasaron dos semanas desde la última copia o, si no hay ninguna, desde la primera práctica. */
+export function backupDue(s: AppState, log: LogEntry[], today: number): boolean {
+  const from = s.lastBackupDay ?? log[0]?.day;
+  return from !== undefined && today - from >= REMIND_DAYS;
+}
 
 export async function exportBackup(): Promise<string> {
   return JSON.stringify({ app: 'raiz', version: VERSION, state: settled(await load()), log: await allLogs() });

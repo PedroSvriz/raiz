@@ -114,7 +114,7 @@ function Finished({ model }: { model: Model }) {
         )}
       </div>
       <div class="pie"><div class="botones">
-        <button type="button" class="boton" onClick={() => dispatch({ type: 'empezar', mode: 'uno' })}>Una más</button>
+        {app.onboarded && <button type="button" class="boton" onClick={() => dispatch({ type: 'empezar', mode: 'uno' })}>Una más</button>}
         <button type="button" class="boton principal" data-testid="salir" onClick={() => dispatch({ type: 'salir' })}>Terminar</button>
       </div></div>
     </div>
@@ -128,7 +128,7 @@ export function Practice({ model }: { model: Model }) {
   const read = () => dispatch({ type: 'leido' });
   if (c?.type === 'fin' && !attempt) return <Finished model={model} />;
   const done = session?.done.length ?? 0;
-  const progress = session?.mode === 'uno' ? done : Math.min(done / PLANNED, 0.95);
+  const progress = session?.mode === 'uno' ? done : Math.min(done / (session?.mode === 'primera' ? PLANNED / 2 : PLANNED), 0.95);
   const slot = c?.type === 'ejercicio' ? c.slot : model.view.gained?.slot ?? null;
   return (
     <main class="practica">

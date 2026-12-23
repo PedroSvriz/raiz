@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { dayOf, examDayOf } from '../../src/engine/day';
+import { dayOf, examDayOf, examPassed } from '../../src/engine/day';
 
 test('foco 4: de madrugada todavía es el día anterior', () => {
   const noche = dayOf(new Date(2026, 11, 23, 20, 0));
@@ -18,4 +18,12 @@ test('la fecha del parcial cuenta hasta ese mismo día', () => {
   expect(examDayOf('2026-12-22', today)).toBeNull();
   expect(examDayOf(null, today)).toBeNull();
   expect(examDayOf('cualquier cosa', today)).toBeNull();
+});
+
+test('una fecha de parcial que ya pasó se distingue de no tener fecha', () => {
+  const today = dayOf(new Date(2027, 2, 15, 12));
+  expect(examPassed('2027-03-14', today)).toBe(true);
+  expect(examPassed('2027-03-15', today)).toBe(false);
+  expect(examPassed(null, today)).toBe(false);
+  expect(examPassed('cualquiera', today)).toBe(false);
 });

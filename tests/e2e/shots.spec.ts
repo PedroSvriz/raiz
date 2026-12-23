@@ -90,3 +90,22 @@ test('capturas del medidor y el simulacro', async ({ page }) => {
   await seed(page, { ...base, skills, pending: [{ skill: m.items[0].exercise.skill, variant: 'parcial', difficulty: 3, after: 0 }], simulacro: nextMock(answerMock(nextMock(d), true)) });
   await snap('p-7fin');
 });
+test('capturas de la primera vez y los perfiles', async ({ page }) => {
+  const today = dayOf(new Date());
+  const snap = async (n: string) => { await page.waitForTimeout(300); await page.screenshot({ path: `${dir}/${n}.png` }); };
+  for (const [i, setup] of (['hola', 'fecha', 'mini', 'practica'] as const).entries()) { await seed(page, { onboarded: false, setup }); await snap(`y-${i + 1}${setup}`); }
+  await seed(page, { onboarded: false, setup: 'momento', anchor: 'Después de cenar', time: '21:30' });
+  await snap('y-5momento');
+  const base = { onboarded: true, session: null, attempt: null, skills: withLearned(5, 'firme', today + 5), points: 730, owned: ['color-lila', 'icono-pino'], examDate: '2027-03-15',
+    streak: { current: 6, best: 9, totalDays: 21, lastDay: today - 1, shields: 1, toShield: 6 }, anchor: 'Después de cenar', time: '21:30', lastBackupDay: today - 20 };
+  await seed(page, base);
+  await snap('y-6hoy');
+  await page.getByRole('button', { name: 'Camino', exact: true }).tap();
+  await snap('y-7camino');
+  await page.getByRole('button', { name: 'Yo', exact: true }).tap();
+  await snap('y-8yo');
+  await page.locator('.cuerpo').evaluate((e) => e.scrollTo(0, 780));
+  await snap('y-9yo');
+  await page.locator('.cuerpo').evaluate((e) => e.scrollTo(0, 9999));
+  await snap('y-9z');
+});

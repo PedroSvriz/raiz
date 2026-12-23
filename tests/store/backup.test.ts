@@ -64,3 +64,13 @@ test('el ejercicio a medio hacer no viaja en la copia', async () => {
   expect(await m.importBackup(JSON.stringify(good))).toEqual({ ok: true });
   expect((await m.load()).attempt).toBeNull();
 });
+
+test('recuerda guardar una copia a los 14 días de la última, o de la primera práctica', async () => {
+  const m = await fresh();
+  const s = m.initialState();
+  expect(m.backupDue(s, [], 500)).toBe(false);
+  expect(m.backupDue(s, log, 113)).toBe(false);
+  expect(m.backupDue(s, log, 114)).toBe(true);
+  expect(m.backupDue({ ...s, lastBackupDay: 110 }, log, 123)).toBe(false);
+  expect(m.backupDue({ ...s, lastBackupDay: 110 }, log, 124)).toBe(true);
+});

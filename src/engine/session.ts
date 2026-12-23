@@ -20,7 +20,8 @@ export interface Done { skill: SkillId; slot: Slot; outcome: Outcome }
 export interface Twin { skill: SkillId; variant: string; difficulty: Difficulty; after: number }
 
 export interface Session {
-  mode: 'completa' | 'uno';
+  /** `primera` es la práctica corta de la primera vez. */
+  mode: 'completa' | 'uno' | 'primera';
   startedAt: number;
   /** Primera sesión después de perder la racha: toda fácil. */
   comeback: boolean;
@@ -47,7 +48,7 @@ export interface Context {
   registry?: Partial<Record<SkillId, SkillContent>>;
 }
 
-const LIMIT_MS = 10 * 60_000;
+const LIMIT_MS = { completa: 10 * 60_000, primera: 3 * 60_000 };
 const SHORT_TIME_DAYS = 42;
 const MAX_DUE = 5;
 const LESSON = 4;
@@ -147,11 +148,12 @@ export function next(s: Session, ctx: Context): Session {
   const closing = (): Session => {
     const id = strongest(last?.skill) ?? strongest();
     if (id) return go(review(id, 'cierre'));
-    if (lesson && skills[lesson].stage >= 3) return go(lessonStep(lesson, 'cierre'));
+    // Si el tiempo se fue leyendo, igual falta hacer uno.
+    if (lesson && (skills[lesson].stage >= 3 || s.done.length === 0)) return go(lessonStep(lesson, 'cierre'));
     return go({ type: 'fin' });
   };
 
-  if (ctx.now - s.startedAt >= LIMIT_MS || s.done.length >= MAX_BEFORE_CLOSING) return closing();
+  if (ctx.now - s.startedAt >= LIMIT_MS[s.mode] || s.done.length >= MAX_BEFORE_CLOSING) return closing();
 
   const ready = s.twins.find((t) => s.done.length >= t.after);
   if (ready) return twin(ready);
@@ -191,7 +193,7 @@ export function finish(s: Session, outcome: Outcome): Session {
   if (s.current?.type !== 'ejercicio') return s;
   const { exercise: ex, slot } = s.current;
   const done = [...s.done, { skill: ex.skill, slot, outcome }];
-  const again = outcome === 'pasos' && slot !== 'gemelo' && slot !== 'cierre' && s.mode === 'completa';
+  const again = outcome === 'pasos' && slot !== 'gemelo' && slot !== 'cierre' && s.mode !== 'uno';
   return {
     ...s, done, current: null,
     twins: again ? [...s.twins, { skill: ex.skill, variant: ex.variant, difficulty: ex.difficulty, after: done.length + 2 }] : s.twins,

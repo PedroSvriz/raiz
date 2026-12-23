@@ -218,3 +218,25 @@ describe('ejercicios con la forma del parcial', () => {
     }
   });
 });
+
+test('la primera práctica dura 3 minutos y termina con uno fácil', () => {
+  const run = (minutes: number) => play(initialSkills(), { minutes, mode: 'primera' as 'completa' });
+  const { ex, session } = run(1);
+  expect(session.current).toEqual({ type: 'fin' });
+  expect(ex.length).toBeLessThanOrEqual(5);
+  expect(ex.at(-1)!.slot).toBe('cierre');
+});
+
+test.each(['primera', 'completa'] as const)('leer despacio no se come la práctica: la sesión %s nunca termina sin un ejercicio', (mode) => {
+  let skills = initialSkills();
+  let s = newSession(mode, 0);
+  const types: string[] = [];
+  for (let i = 0; i < 10 && s.current?.type !== 'fin'; i++) {
+    s = next(s, { skills, today: 100, now: 30 * MIN, examDay: null, rng: makeRng(1), registry: fakeRegistry });
+    const c = s.current!;
+    types.push(c.type);
+    if (c.type === 'tarjetas' || c.type === 'resuelto') skills = { ...skills, [c.skill]: applyRead(skills[c.skill]) };
+    if (c.type === 'ejercicio') s = finish(s, 'limpio');
+  }
+  expect(types).toEqual(['tarjetas', 'resuelto', 'ejercicio', 'fin']);
+});
