@@ -64,7 +64,7 @@ test('«No entiendo» dos veces lleva a los pasos, y tocar OK dos veces no gasta
   await page.getByRole('button', { name: 'Ver los pasos' }).tap();
   await expect(page.getByTestId('paso-actual')).toBeVisible();
   for (let i = 0; i < 8 && !(await page.getByTestId('resultado').count()); i++) {
-    await page.getByRole('button', { name: /^(No entiendo|Mostrame este paso)$/ }).tap();
+    await page.getByRole('button', { name: /^(No entiendo|Mostrame)$/ }).tap();
     await page.waitForTimeout(30);
   }
   await expect(page.getByTestId('resultado')).toContainText('paso por paso');

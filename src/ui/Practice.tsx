@@ -40,7 +40,7 @@ function Exercise({ model, onUses }: { model: Model; onUses: (id: SkillId) => vo
   const [showAll, setShowAll] = useState(false);
   // Un paso que solo se lee ya está a la vista: después de explicarlo no queda nada más para mostrar.
   const dontGet = !(a!.asked && inSteps && !step.ask) && (
-    <button type="button" class="boton" onClick={() => dispatch({ type: 'no-entiendo' })}>{!a!.asked ? 'No entiendo' : inSteps ? 'Mostrame este paso' : 'Ver los pasos'}</button>);
+    <button type="button" class="boton" onClick={() => dispatch({ type: 'no-entiendo' })}>{!a!.asked ? 'No entiendo' : inSteps ? 'Mostrame' : 'Ver los pasos'}</button>);
 
   return (
     <div class="pantalla">

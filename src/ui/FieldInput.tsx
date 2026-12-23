@@ -59,7 +59,7 @@ export function FieldInput({ field, index, raw, active, onFocus, onChange }: Pro
     case 'poly': return line(a.coefs.map((_, i) => {
       const term = field.terms?.[i] ?? '';
       return <span key={i} class="junto">{i > 0 && <span>+</span>}{box(`c${i}`, `Número ${i + 1}`, true)}{term && tex(term)}</span>;
-    }), 'Si un término no está, poné 0. Si la letra va sola, poné 1 o –1.');
+    }), 'Si falta un término, poné 0. Si la letra va sola, 1 o –1.');
     case 'mono': return line(<>{box('coef', 'Número')}{Object.keys(a.exps).map((l) => (
       <span key={l} class="junto potencia">{tex(l)}<sup>{box(l, `Exponente de ${l}`, true)}</sup></span>))}</>, 'Si no se ve un número, poné 1.');
     case 'ineq': return line(<>{tex('x')}<div class="signos" role="group" aria-label="Signo">{(Object.keys(opTex) as Op[]).map((op) => (

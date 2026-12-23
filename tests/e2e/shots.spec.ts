@@ -109,3 +109,23 @@ test('capturas de la primera vez y los perfiles', async ({ page }) => {
   await page.locator('.cuerpo').evaluate((e) => e.scrollTo(0, 9999));
   await snap('y-9z');
 });
+test('capturas de las ayudas', async ({ page }) => {
+  const snap = async (n: string) => { await page.waitForTimeout(450); await page.screenshot({ path: `${dir}/${n}.png` }); };
+  const at = async (ex: ReturnType<typeof start>['ex'], visible = 0) => {
+    const session = { ...newSession('uno', 0), current: { type: 'ejercicio', slot: 'nuevo', stage: 5, exercise: ex } as const };
+    await seed(page, { onboarded: true, session, attempt: start(ex, visible) });
+    await page.getByTestId('salir').waitFor();
+  };
+  const make = (id: 'B2' | 'B4' | 'B6' | 'B7' | 'B11' | 'B14', variant: string, seedN: number, d: 1 | 2 | 3) => REGISTRY[id]!.generators.find((g) => g.variant === variant)!.make(seedN, d);
+  const poly = REGISTRY.B6!.generators.find((g) => g.make(1, 1).fields[0].answer.kind === 'poly')!;
+  await at(poly.make(1, 1)); await snap('ay-1-polinomio');
+  await at(make('B7', 'trinomio', 1, 1), 1); await snap('ay-2-factorear');
+  await at(make('B11', 'parcial', 3, 3)); await snap('ay-3-letras');
+  await at(make('B4', 'extraer', 5, 1));
+  await page.getByRole('button', { name: 'No entiendo', exact: true }).tap(); await snap('ay-4-ayuda');
+  await page.getByRole('button', { name: 'Ver los pasos' }).tap(); await snap('ay-5-pasos');
+  await page.getByRole('button', { name: 'No entiendo', exact: true }).tap(); await snap('ay-6-paso-ayuda');
+  await page.getByRole('button', { name: 'Mostrame' }).tap(); await snap('ay-7-paso-mostrado');
+  await seed(page, { onboarded: true, diagnostic: startDiagnostic(makeRng(3)) });
+  await page.getByTestId('salir').tap(); await snap('ay-8-hoy');
+});
