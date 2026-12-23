@@ -1,0 +1,59 @@
+import type { Attempt, Outcome } from '../engine/attempt';
+import { type Skills, initialSkills } from '../engine/mastery';
+import { type Streak, initialStreak } from '../engine/rewards';
+import type { Session } from '../engine/session';
+import type { SkillId } from '../engine/skills';
+
+export interface LogEntry {
+  day: number;
+  skill: SkillId;
+  variant: string;
+  outcome: Outcome;
+  mistakeId?: string;
+  helped: boolean;
+  examItem?: string;
+}
+
+export interface Settings {
+  theme: 'oscuro' | 'claro';
+  sound: boolean;
+  vibration: boolean;
+  /** Color e ícono elegidos entre las sorpresas; null es el de siempre. */
+  color: string | null;
+  icon: string | null;
+}
+
+export interface AppState {
+  version: 1;
+  examDate: string | null;
+  /** «Después de…»: el momento del día elegido para practicar. */
+  anchor: string | null;
+  onboarded: boolean;
+  skills: Skills;
+  streak: Streak;
+  points: number;
+  owned: string[];
+  settings: Settings;
+  diagnostic: unknown;
+  session: Session | null;
+  attempt: Attempt | null;
+  lastBackupDay: number | null;
+}
+
+export const initialState = (): AppState => ({
+  version: 1, examDate: null, anchor: null, onboarded: false,
+  skills: initialSkills(), streak: initialStreak(), points: 0, owned: [],
+  settings: { theme: 'oscuro', sound: true, vibration: true, color: null, icon: null },
+  diagnostic: null, session: null, attempt: null, lastBackupDay: null,
+});
+
+/** Completa lo que falte de una versión anterior. */
+export function complete(saved: Partial<AppState>): AppState {
+  const base = initialState();
+  return {
+    ...base, ...saved,
+    skills: { ...base.skills, ...saved.skills },
+    streak: { ...base.streak, ...saved.streak },
+    settings: { ...base.settings, ...saved.settings },
+  };
+}
