@@ -43,7 +43,7 @@ export interface AppState {
 export const initialState = (): AppState => ({
   version: 1, examDate: null, anchor: null, onboarded: false,
   skills: initialSkills(), streak: initialStreak(), points: 0, owned: [],
-  settings: { theme: 'oscuro', sound: true, vibration: true, color: null, icon: null },
+  settings: { theme: 'oscuro', sound: false, vibration: true, color: null, icon: null },
   diagnostic: null, session: null, attempt: null, lastBackupDay: null,
 });
 

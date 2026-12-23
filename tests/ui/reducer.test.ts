@@ -1,0 +1,140 @@
+import { describe, expect, test } from 'vitest';
+import { num } from '../../src/content/build';
+import type { Answer } from '../../src/math/answer';
+import { makeRng } from '../../src/engine/rng';
+import type { LogEntry } from '../../src/store/state';
+import { initialState } from '../../src/store/state';
+import { type Action, type Env, type Model, open, reduce } from '../../src/ui/reducer';
+import { withLearned } from '../helpers';
+
+const env = (o: Partial<Env> = {}): Env => ({ today: 100, now: 0, rng: makeRng(3), ...o });
+function run(m: Model, actions: Action[], e = env()): { m: Model; log: LogEntry[] } {
+  const log: LogEntry[] = [];
+  for (const a of actions) { const r = reduce(m, a, e); m = r.model; if (r.entry) log.push(r.entry); }
+  return { m, log };
+}
+const right = (m: Model): Answer[] => m.app.attempt!.ex.fields.map((f) => f.answer);
+const wrong: Answer[] = [num(987)];
+const nuevo = () => open({ ...initialState(), onboarded: true }, env());
+const alEjercicio = () => run(nuevo(), [{ type: 'empezar', mode: 'completa' }, { type: 'leido' }, { type: 'leido' }]).m;
+
+test('empezar lleva a las tarjetas, al ejemplo y al ejercicio', () => {
+  let m = run(nuevo(), [{ type: 'empezar', mode: 'completa' }]).m;
+  expect(m.app.session!.current).toEqual({ type: 'tarjetas', skill: 'B1' });
+  expect(m.view.practicing).toBe(true);
+  m = run(m, [{ type: 'leido' }]).m;
+  expect(m.app.session!.current).toMatchObject({ type: 'resuelto' });
+  m = run(m, [{ type: 'leido' }]).m;
+  expect(m.app.session!.current).toMatchObject({ type: 'ejercicio', slot: 'nuevo', stage: 3 });
+  expect(m.app.attempt!.phase).toBe('intento');
+});
+
+describe('responder', () => {
+  test('bien: suma puntos, racha y registro una sola vez, aunque se vuelva a abrir la app', () => {
+    const m = alEjercicio();
+    const { m: done, log } = run(m, [{ type: 'responder', given: right(m) }]);
+    expect(done.app).toMatchObject({ points: 10, streak: { current: 1, lastDay: 100 } });
+    expect(log).toEqual([{ day: 100, skill: 'B1', variant: m.app.attempt!.ex.variant, outcome: 'limpio', helped: false }]);
+    expect(done.view.gained).toMatchObject({ points: 10 });
+    const again = run(open(done.app, env()), [{ type: 'responder', given: right(m) }, { type: 'seguir' }]);
+    expect(again.m.app.points).toBe(10);
+    expect(again.log).toEqual([]);
+    expect(again.m.app.attempt!.phase).toBe('intento');
+  });
+  test('mal: guarda el mensaje para mostrarlo también al volver', () => {
+    const { m, log } = run(alEjercicio(), [{ type: 'responder', given: wrong }]);
+    expect(m.app.attempt!.phase).toBe('segundo');
+    expect(log).toEqual([]);
+    expect(m.app.points).toBe(0);
+    expect(m.view.feedback).toMatchObject({ type: 'error' });
+    expect(open(m.app, env()).view.feedback).toEqual(m.view.feedback);
+  });
+  test('los pasos empiezan por el primero que no estaba a la vista', () => {
+    const m = alEjercicio();
+    const n = m.app.attempt!.ex.steps.length;
+    const { m: after } = run(m, [{ type: 'responder', given: wrong }, { type: 'responder', given: wrong }]);
+    expect(after.app.attempt).toMatchObject({ phase: 'pasos', stepIndex: n - 1 });
+  });
+  test('no entiendo muestra la explicación simple y queda en el registro', () => {
+    const m = alEjercicio();
+    const r = run(m, [{ type: 'no-entiendo' }]);
+    expect(r.m.view.help).toBe(m.app.attempt!.ex.steps.at(-1)!.simpler);
+    const fin = run(r.m, [{ type: 'responder', given: right(m) }]);
+    expect(fin.log[0]).toMatchObject({ outcome: 'pista', helped: true });
+    expect(fin.m.app.points).toBe(6);
+    expect(fin.m.view.help).toBeNull();
+  });
+});
+
+test('un repaso a tiempo suma 5, uno muy atrasado no', () => {
+  const first = (due: number) => {
+    const m = run(open({ ...initialState(), skills: withLearned(5, 'firme', due) }, env()), [{ type: 'empezar', mode: 'uno' }]).m;
+    return run(m, [{ type: 'responder', given: right(m) }]).m.app.points;
+  };
+  expect(first(100)).toBe(15);
+  expect(first(98)).toBe(15);
+  expect(first(97)).toBe(10);
+});
+
+/** Hace la sesión entera respondiendo bien. */
+function whole(m: Model, e = env()): Model {
+  m = run(m, [{ type: 'empezar', mode: 'completa' }], e).m;
+  for (let i = 0; i < 80 && m.app.session!.current!.type !== 'fin'; i++) {
+    const c = m.app.session!.current!;
+    if (c.type === 'ejercicio') m = run(m, [{ type: 'responder', given: right(m) }, { type: 'seguir' }], e).m;
+    else m = run(m, [{ type: 'leido' }], e).m;
+  }
+  return m;
+}
+
+test('terminar la sesión y salir vuelve a Hoy', () => {
+  const m = whole(nuevo());
+  expect(m.app.session!.current).toEqual({ type: 'fin' });
+  expect(m.app.skills.B1.status).toBe('aprendida');
+  const out = run(m, [{ type: 'salir' }]).m;
+  expect(out.view.practicing).toBe(false);
+  expect(out.app).toMatchObject({ session: null, attempt: null });
+});
+
+test('las sorpresas ganadas se guardan y se pueden usar', () => {
+  let got: Model | undefined;
+  for (let seed = 1; seed < 40 && !got; seed++) { const m = whole(nuevo(), env({ rng: makeRng(seed) })); if (m.view.surprise) got = m; }
+  const id = got!.view.surprise!;
+  expect(got!.app.owned).toEqual([id]);
+  const usado = run(got!, [{ type: 'usar', id }]).m.app.settings;
+  expect([usado.color, usado.icon]).toContain(id);
+  expect(run(got!, [{ type: 'usar', id: 'color-que-no-tengo' }]).m.app.settings).toEqual(got!.app.settings);
+});
+
+describe('salir y volver', () => {
+  test('al reabrir a mitad de un ejercicio sigue el mismo, aunque hayan pasado horas', () => {
+    const m = alEjercicio();
+    const later = open(m.app, env({ now: 5 * 3_600_000 }));
+    expect(later.view.practicing).toBe(true);
+    expect(later.app.attempt!.ex.key).toBe(m.app.attempt!.ex.key);
+    const r = run(later, [{ type: 'responder', given: right(m) }, { type: 'seguir' }], env({ now: 5 * 3_600_000 }));
+    expect(r.m.app.session!.current).toMatchObject({ type: 'ejercicio', slot: 'nuevo' });
+  });
+  test('una sesión ya terminada no se reabre', () => {
+    const m = open(whole(nuevo()).app, env());
+    expect(m.view.practicing).toBe(false);
+    expect(m.app.session).toBeNull();
+  });
+  test('salir a mitad deja la sesión para seguirla', () => {
+    const m = alEjercicio();
+    const out = run(m, [{ type: 'salir' }]).m;
+    expect(out.view.practicing).toBe(false);
+    const back = run(out, [{ type: 'seguir-sesion' }]).m;
+    expect(back.view.practicing).toBe(true);
+    expect(back.app.attempt).toEqual(m.app.attempt);
+  });
+});
+
+test('al volver después de perder la racha, toda la sesión sigue siendo fácil', () => {
+  const app = { ...initialState(), skills: withLearned(5, 'dominada', 99), streak: { current: 9, best: 9, totalDays: 9, lastDay: 80, shields: 1, toShield: 2 } };
+  let m = run(open(app, env()), [{ type: 'empezar', mode: 'completa' }]).m;
+  for (let i = 0; i < 6; i++) {
+    expect(m.app.attempt!.ex.difficulty).toBe(1);
+    m = run(m, [{ type: 'responder', given: right(m) }, { type: 'seguir' }]).m;
+  }
+});

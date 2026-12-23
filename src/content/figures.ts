@@ -10,11 +10,12 @@ export function jump(from: number, to: number, min: number, max: number): string
   const ticks = Array.from({ length: max - min + 1 }, (_, i) => min + i)
     .map((n) => `<line x1="${x(n)}" x2="${x(n)}" y1="66" y2="76" class="eje"/>${text(x(n), 94, n, n === from || n === to ? 'fuerte' : '')}`).join('');
   const mid = (x(from) + x(to)) / 2;
-  const dir = to > from ? -1 : 1;
+  // La punta sigue la dirección con la que llega la curva.
+  const angle = (Math.atan2(56, x(to) - mid) * 180) / Math.PI;
   return svg(360, 104, `Recta numérica: de ${from} a ${to}`,
     `<line x1="10" x2="350" y1="71" y2="71" class="eje"/>${ticks}
      <path d="M ${x(from)} 62 Q ${mid} 6 ${x(to)} 62" class="trazo"/>
-     <path d="M ${x(to)} 64 l ${dir * 10} -8 l ${dir * -2} -5 z" class="punta"/>
+     <path d="M 2 0 L -11 -6 L -11 6 z" transform="translate(${x(to)} 63) rotate(${angle.toFixed(1)})" class="punta"/>
      <circle cx="${x(from)}" cy="71" r="5" class="punto"/>`);
 }
 

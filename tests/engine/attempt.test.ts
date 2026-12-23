@@ -60,6 +60,10 @@ describe('un ejercicio', () => {
     const segundo = submit(a, [num(15)]).next;
     expect(dontUnderstand(segundo).text).toBe(ex.steps[1].simpler);
   });
+  test('con pasos ya a la vista, la ayuda y los pasos arrancan en el primero que falta', () => {
+    expect(dontUnderstand(start(ex, 2)).text).toBe(ex.steps[2].simpler);
+    expect(guion(start(ex, 2), (x) => submit(x, raro).next, 2)).toMatchObject({ phase: 'pasos', stepIndex: 2 });
+  });
   test('falta simplificar no penaliza', () => {
     const simple = { ...ex, fields: [{ label: '', answer: num(rat(1, 2), true) }], mistakes: [] };
     const { next, feedback } = submit(start(simple), [{ kind: 'rat', value: rat(1, 2), simplest: false }]);

@@ -21,6 +21,8 @@ interface Twin { skill: SkillId; variant: string; difficulty: Difficulty; after:
 export interface Session {
   mode: 'completa' | 'uno';
   startedAt: number;
+  /** Primera sesión después de perder la racha: toda fácil. */
+  comeback: boolean;
   done: Done[];
   twins: Twin[];
   current: Activity | null;
@@ -40,7 +42,6 @@ export interface Context {
   today: number;
   now: number;
   examDay: number | null;
-  comeback: boolean;
   rng: Rng;
   registry?: Partial<Record<SkillId, SkillContent>>;
 }
@@ -57,9 +58,20 @@ const MAX_BEFORE_CLOSING = 12;
 /** Lo que más rápido habilita ítems del parcial. */
 export const SHORT_PATH: SkillId[] = ['B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B10', 'B8', 'B9', 'B11', 'B12', 'B13', 'B14', 'B7'];
 
-export const newSession = (mode: Session['mode'], now: number): Session => ({
-  mode, startedAt: now, done: [], twins: [], current: null, queue: null, lesson: null, rescuedAt: 0, offered: [], detour: null,
+export const newSession = (mode: Session['mode'], now: number, comeback = false): Session => ({
+  mode, startedAt: now, comeback, done: [], twins: [], current: null, queue: null, lesson: null, rescuedAt: 0, offered: [], detour: null,
 });
+
+/** La habilidad nueva que toca: la que quedó empezada o, si no, la primera que ya se puede abrir. */
+export function upcomingLesson(skills: Skills, today: number, examDay: number | null, comeback: boolean, registry: Context['registry'] = REGISTRY): SkillId | null {
+  const hurry = examDay !== null && examDay - today < SHORT_TIME_DAYS;
+  const all = (hurry ? SHORT_PATH : SKILLS.map((x) => x.id)).filter((id) => registry[id] !== undefined);
+  const open = all.filter((id) => !isLearned(skills[id]) && isOpen(id, skills));
+  const started = open.find((id) => skills[id].status !== 'nueva');
+  if (started) return started;
+  // Al volver después de un corte no se abre nada nuevo, salvo que no haya otra cosa para hacer.
+  return comeback && all.some((id) => isLearned(skills[id])) ? null : open[0] ?? null;
+}
 
 const RANK = { dominada: 3, firme: 2, aprendida: 1, aprendiendo: 0, repasar: 0, nueva: 0 } as const;
 
@@ -71,21 +83,12 @@ export function next(s: Session, ctx: Context): Session {
   const slotCount = (slot: Slot) => s.done.filter((d) => d.slot === slot).length;
 
   const queue = s.queue ?? dueSkills(skills, ctx.today, ctx.examDay).filter(has).slice(0, MAX_DUE);
-  const lesson = s.lesson ?? pickLesson();
+  const lesson = s.lesson ?? upcomingLesson(skills, ctx.today, ctx.examDay, s.comeback, registry);
   const base: Session = { ...s, queue, lesson };
   const go = (current: Activity, extra: Partial<Session> = {}): Session => ({ ...base, ...extra, current });
 
-  function pickLesson(): SkillId | null {
-    const hurry = ctx.examDay !== null && ctx.examDay - ctx.today < SHORT_TIME_DAYS;
-    const order = (hurry ? SHORT_PATH : SKILLS.map((x) => x.id)).filter((id) => has(id) && !isLearned(skills[id]) && isOpen(id, skills));
-    const started = order.find((id) => skills[id].status !== 'nueva');
-    if (started) return started;
-    // Al volver después de un corte no se abre nada nuevo, salvo que no haya otra cosa para hacer.
-    return ctx.comeback && learnedIds.length > 0 ? null : order[0] ?? null;
-  }
-
   function make(id: SkillId, slot: Slot, stage: 3 | 4 | 5, wanted: Difficulty, variant?: string): Activity {
-    const difficulty: Difficulty = ctx.comeback ? 1 : wanted;
+    const difficulty: Difficulty = s.comeback ? 1 : wanted;
     const { generators } = registry[id]!;
     const all = variant ? generators.filter((g) => g.variant === variant) : generators;
     const writing = all.filter((g) => ['escribir', 'papel'].includes(g.make(1, 1).mode));

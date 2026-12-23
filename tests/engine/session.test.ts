@@ -10,12 +10,12 @@ const MIN = 60_000;
 type Exercise = Extract<Activity, { type: 'ejercicio' }>;
 
 /** Recorre una sesión completa como lo haría la app. */
-function play(skills: Skills, o: Partial<Context> & { outcome?: (n: number, a: Exercise) => Outcome; minutes?: number; mode?: 'completa' | 'uno'; accept?: boolean } = {}) {
+function play(skills: Skills, o: Partial<Context> & { comeback?: boolean; outcome?: (n: number, a: Exercise) => Outcome; minutes?: number; mode?: 'completa' | 'uno'; accept?: boolean } = {}) {
   const today = o.today ?? 100;
-  let s: Session = newSession(o.mode ?? 'completa', 0);
+  let s: Session = newSession(o.mode ?? 'completa', 0, o.comeback);
   let now = 0;
   const seen: Activity[] = [];
-  const ctx = () => ({ today, now, examDay: null, comeback: false, rng, registry: fakeRegistry, ...o, skills });
+  const ctx = () => ({ today, now, examDay: null, rng, registry: fakeRegistry, ...o, skills });
   const rng = o.rng ?? makeRng(1);
   for (let guard = 0; guard < 60; guard++) {
     s = next(s, ctx());
@@ -193,7 +193,7 @@ test('un cuarto de la mezcla cambia de formato, y al final de la lección manda 
 });
 
 test('se puede guardar y recuperar en cualquier momento', () => {
-  const ctx: Context = { skills: withLearned(5, 'firme', 99), today: 100, now: 0, examDay: null, comeback: false, rng: makeRng(1), registry: fakeRegistry };
+  const ctx: Context = { skills: withLearned(5, 'firme', 99), today: 100, now: 0, examDay: null, rng: makeRng(1), registry: fakeRegistry };
   const s = next(newSession('completa', 0), ctx);
   expect(JSON.parse(JSON.stringify(s))).toEqual(s);
 });

@@ -1,0 +1,9 @@
+import '@fontsource-variable/figtree/wght.css';
+import 'katex/dist/katex.min.css';
+import './ui/theme.css';
+import { render } from 'preact';
+import { App } from './ui/App';
+import { boot } from './ui/store';
+
+render(<App />, document.getElementById('app')!);
+void boot();

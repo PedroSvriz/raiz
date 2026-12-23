@@ -12,6 +12,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@fontsource-variable/figtree": "5.3.1",
     "idb": "^8.0.4",
     "katex": "^0.19.1",
     "preact": "^11.3.0"

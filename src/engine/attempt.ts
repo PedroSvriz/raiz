@@ -6,6 +6,7 @@ export type Outcome = 'limpio' | 'pista' | 'pasos';
 export interface Attempt {
   ex: Exercise;
   phase: 'intento' | 'segundo' | 'pasos' | 'listo';
+  /** El paso en curso, o el primero que no está a la vista. */
   stepIndex: number;
   /** Se tocó «No entiendo». */
   helped: boolean;
@@ -21,7 +22,8 @@ export type Feedback =
   | { type: 'paso-bien' }
   | { type: 'paso-resuelto'; shown: Rich };
 
-export const start = (ex: Exercise): Attempt => ({ ex, phase: 'intento', stepIndex: 0, helped: false });
+/** `visible`: cuántos pasos ya están resueltos a la vista (etapas 3 y 4 de la lección). */
+export const start = (ex: Exercise, visible = 0): Attempt => ({ ex, phase: 'intento', stepIndex: visible, helped: false });
 
 function grade(fields: Field[], given: Answer[]) {
   const verdicts = fields.map((f, i) => (given[i] ? check(f.answer, given[i]) : 'mal'));
@@ -55,6 +57,6 @@ export function submit(a: Attempt, given: Answer[]): { next: Attempt; feedback: 
 }
 
 export function dontUnderstand(a: Attempt): { next: Attempt; text: Rich } {
-  const step = a.ex.steps[a.phase === 'pasos' ? a.stepIndex : 0];
+  const step = a.ex.steps[a.stepIndex];
   return { next: { ...a, helped: true }, text: step.simpler };
 }
