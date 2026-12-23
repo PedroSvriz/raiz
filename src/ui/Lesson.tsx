@@ -4,6 +4,7 @@ import { showAnswer } from '../content/show';
 import type { Step } from '../content/types';
 import { type SkillId, skill } from '../engine/skills';
 import { Figure, RichText } from './RichText';
+import { groupOf } from './groups';
 
 /** Un paso resuelto, con su versión más simple y la habilidad en la que se apoya. */
 export function StepLine({ step, n, onUses, tone = '' }: { step: Step; n: number; onUses: (id: SkillId) => void; tone?: string }) {
@@ -69,7 +70,7 @@ export function Worked({ id, example, onDone, onUses }: { id: SkillId; example: 
 export function Sheet({ id, onClose }: { id: SkillId; onClose: () => void }) {
   return (
     <div class="fondo-hoja" onClick={onClose}>
-      <div class="hoja" role="dialog" aria-modal="true" aria-label={skill(id).name} onClick={(e) => e.stopPropagation()}>
+      <div class="hoja con-tono" data-grupo={groupOf(id)} role="dialog" aria-modal="true" aria-label={skill(id).name} onClick={(e) => e.stopPropagation()}>
         <h2>{skill(id).name}</h2>
         {REGISTRY[id]!.cards.map((c, i) => <div key={i} class="tarjeta">{c.figure && <Figure svg={c.figure} />}<p><RichText text={c.body} /></p></div>)}
         <button type="button" class="boton principal" onClick={onClose}>Volver</button>

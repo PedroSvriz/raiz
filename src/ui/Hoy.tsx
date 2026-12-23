@@ -6,13 +6,15 @@ import { skill } from '../engine/skills';
 import { backupDue } from '../store/backup';
 import type { LogEntry } from '../store/state';
 import type { Tab } from './App';
+import { Camino } from './Camino';
+import { groupOf } from './groups';
 import { Medidor } from './Parcial';
 import { plant } from './Practice';
 import { countdown } from './Settings';
 import type { Model } from './reducer';
 import { dispatch, env } from './store';
 
-export function Hoy({ model, log, go }: { model: Model; log: LogEntry[]; go: (tab: Tab) => void }) {
+export function Hoy({ model, log, go, path }: { model: Model; log: LogEntry[]; go: (tab: Tab) => void; path: boolean }) {
   const { app } = model;
   const { today } = env();
   const examDay = examDayOf(app.examDate, today);
@@ -25,22 +27,25 @@ export function Hoy({ model, log, go }: { model: Model; log: LogEntry[]; go: (ta
   const plan = lesson ? skill(lesson).name : 'Mezcla de todo lo que ya sabés';
   return (
     <main class="pantalla hoy">
-      <div class="cuerpo">
+      <header class="banda">
         <div class="racha" data-testid="racha">
           <span class="planta-chica" aria-hidden="true">{plant(app.settings.icon)}</span>
           <div><p class="racha-dias">{days} {days === 1 ? 'día' : 'días'}</p>
             <p class="suave">{back ? `Tu récord es ${app.streak.best}. Ya practicaste ${app.streak.totalDays} días en total.` : app.streak.shields > 0 ? `${app.streak.shields} ${app.streak.shields === 1 ? 'protector' : 'protectores'} por si un día no podés` : 'de racha'}</p></div>
         </div>
-        <button type="button" class="medidor-boton" onClick={() => go('parcial')}><Medidor model={model} log={log} />{left && <p class="suave">{left}</p>}</button>
+        <button type="button" class="medidor-boton" onClick={() => go('parcial')}><Medidor model={model} log={log} note={left ?? undefined} /></button>
+      </header>
+      <div class="notas">
         {examPassed(app.examDate, today) && <button type="button" class="nota" onClick={() => go('yo')}>La fecha del parcial ya pasó. ¿Ponemos la del próximo?</button>}
         {backupDue(app, log, today) && <button type="button" class="nota" onClick={() => go('yo')}>Conviene guardar una copia de tu progreso. Toca una cada dos semanas.</button>}
+      </div>
+      {path && <div class="cuerpo"><Camino model={model} /></div>}
+      <div class={`pie ${lesson ? 'con-tono' : ''}`} data-grupo={lesson ? groupOf(lesson) : undefined}>
         <section class="plan">
           <p class="suave">{back ? 'Arrancamos con algo fácil' : doneToday ? 'Lo de hoy ya está. Si querés más:' : app.anchor ? `Hoy, ${app.anchor.toLowerCase()}` : 'Hoy'}</p>
           <h1>{plan}</h1>
           {due > 0 && <p>y {due} {due === 1 ? 'tema para repasar' : 'temas para repasar'}</p>}
         </section>
-      </div>
-      <div class="pie">
         {app.diagnostic && <button type="button" class="boton principal grande" onClick={() => dispatch({ type: 'diagnostico-empezar' })}>Seguir con el mini parcial</button>}
         {app.diagnostic && <button type="button" class="boton texto" onClick={() => dispatch({ type: 'diagnostico-dejar' })}>Dejarlo y practicar</button>}
         {!app.diagnostic && (app.session ? <button type="button" class="boton principal grande" onClick={() => dispatch({ type: 'seguir-sesion' })}>Seguir donde estabas</button>

@@ -8,6 +8,7 @@ import { AnswerForm } from './AnswerForm';
 import { Cards, Sheet, StepLine, Worked } from './Lesson';
 import { Figure, RichText } from './RichText';
 import { celebrate } from './feel';
+import { groupOf } from './groups';
 import type { Model } from './reducer';
 import { dispatch, env } from './store';
 
@@ -23,14 +24,20 @@ export function Correct({ ex }: { ex: ExerciseData }) {
   })}</>;
 }
 
+/** Unos papelitos que caen una vez. */
+const Papelitos = () => <div class="papelitos" aria-hidden="true">{Array.from({ length: 16 }, (_, i) => <i key={i} style={{ '--n': i, '--d': (i * 7) % 16 }} />)}</div>;
+
 function Exercise({ model, onUses }: { model: Model; onUses: (id: SkillId) => void }) {
   const { attempt: a } = model.app;
   const { feedback, help, gained } = model.view;
   const { settings } = model.app;
   const bottom = useRef<HTMLDivElement>(null);
+  const go = useRef<HTMLButtonElement>(null);
   const done = a!.phase === 'listo';
   const good = done && a!.outcome !== 'pasos';
   useEffect(() => { if (good && gained) celebrate(settings); }, [good]);
+  // Con un teclado de verdad, Enter responde y Enter sigue.
+  useEffect(() => { if (done) go.current?.focus({ preventScroll: true }); }, [done]);
   useEffect(() => { bottom.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [a!.phase, a!.stepIndex, help, feedback]);
 
   const { ex, phase, stepIndex } = a!;
@@ -59,6 +66,7 @@ function Exercise({ model, onUses }: { model: Model; onUses: (id: SkillId) => vo
         {help && <div class="ayuda" role="status"><RichText text={help} /></div>}
         {done && (
           <div class={`resultado ${good ? 'resultado-bien' : ''}`} data-testid="resultado" role="status">
+            {good && gained && <Papelitos />}
             <p class="resultado-titulo">{a!.outcome === 'limpio' ? '¡Bien!' : a!.outcome === 'pista' ? '¡Ahora sí!' : 'Resuelto, paso por paso'}</p>
             <p class="resultado-valor"><Correct ex={ex} /></p>
             {feedback?.type === 'bien' && feedback.note && <p><RichText text={feedback.note} /></p>}
@@ -72,7 +80,7 @@ function Exercise({ model, onUses }: { model: Model; onUses: (id: SkillId) => vo
         {good && showAll && <ol class="pasos">{ex.steps.map((s, i) => <StepLine key={i} step={s} n={i + 1} onUses={onUses} />)}</ol>}
         <div ref={bottom} />
       </div>
-      {done ? <div class="pie"><div class="botones"><button type="button" class="boton principal" data-testid="seguir" onClick={() => dispatch({ type: 'seguir' })}>Seguir</button></div></div>
+      {done ? <div class="pie"><div class="botones"><button ref={go} type="button" class="boton principal" data-testid="seguir" onClick={() => dispatch({ type: 'seguir' })}>Seguir</button></div></div>
         : inSteps && !step.ask ? <div class="pie"><div class="botones">{dontGet}<button type="button" class="boton principal" data-testid="seguir" onClick={() => dispatch({ type: 'responder', given: [] })}>Seguir</button></div></div>
           : <AnswerForm key={`${ex.key}/${inSteps ? stepIndex : 'entero'}`} fields={inSteps ? [step.ask!.field] : ex.fields} left={dontGet} onSubmit={(given) => dispatch({ type: 'responder', given })} />}
     </div>
@@ -133,13 +141,16 @@ export function Practice({ model }: { model: Model }) {
   const done = session?.done.length ?? 0;
   const progress = session?.mode === 'uno' ? done : Math.min(done / (session?.mode === 'primera' ? PLANNED / 2 : PLANNED), 0.95);
   const slot = c?.type === 'ejercicio' ? c.slot : model.view.gained?.slot ?? null;
+  const about = attempt?.ex.skill ?? (c && 'skill' in c ? c.skill : null);
   return (
-    <main class="practica">
-      <header class="arriba">
-        <button type="button" class="cerrar" aria-label="Salir" data-testid="salir" onClick={() => dispatch({ type: 'salir' })}>✕</button>
-        <div class="barra" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-label="Avance de la sesión"><span style={{ width: `${Math.max(3, progress * 100)}%` }} /></div>
+    <main class={`practica ${about ? 'con-tono' : ''}`} data-grupo={about ? groupOf(about) : undefined}>
+      <header class="banda">
+        <div class="arriba">
+          <button type="button" class="cerrar" aria-label="Salir" data-testid="salir" onClick={() => dispatch({ type: 'salir' })}>✕</button>
+          <div class="barra" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-label="Avance de la sesión"><span style={{ width: `${Math.max(3, progress * 100)}%` }} /></div>
+        </div>
+        {slot && <p class="momento">{SLOTS[slot]}{slot === 'nuevo' && attempt && `: ${skill(attempt.ex.skill).name}`}</p>}
       </header>
-      {slot && <p class="momento">{SLOTS[slot]}{slot === 'nuevo' && attempt && `: ${skill(attempt.ex.skill).name}`}</p>}
       {attempt ? <Exercise key={attempt.ex.key} model={model} onUses={setUses} />
         : c?.type === 'tarjetas' ? <Cards key={c.skill} id={c.skill} onDone={read} doneLabel={model.app.skills[c.skill].stage === 1 ? 'Ver un ejemplo' : 'Seguir'} />
           : c?.type === 'resuelto' ? <Worked key={`${c.skill}${c.example}`} id={c.skill} example={c.example} onDone={read} onUses={setUses} />

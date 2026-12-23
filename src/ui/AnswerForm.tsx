@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { Field } from '../content/types';
 import { type Answer, type RawInput, parse } from '../math/answer';
 import { FieldInput, boxes, emptyRaw } from './FieldInput';
@@ -19,6 +19,17 @@ export function AnswerForm({ fields, onSubmit, left, submitLabel = 'OK' }: Props
   const parsed = fields.map((f, i) => (complete(f, raws[i]) ? parse(f.answer.kind, raws[i]) : { ok: false as const, reason: 'incompleto' as const }));
   const ready = parsed.every((p) => p.ok);
   const zero = parsed.some((p) => !p.ok && p.reason === 'denominador-cero');
+
+  const send = () => onSubmit(parsed.map((p) => (p as { ok: true; value: Answer }).value));
+  useEffect(() => {
+    const enter = (e: KeyboardEvent) => {
+      // Si hay otro botón elegido con el teclado, Enter es para ese.
+      const other = document.activeElement?.matches('button:not(.tecla, .casillero)');
+      if (e.key === 'Enter' && ready && !e.repeat && !other) { e.preventDefault(); send(); }
+    };
+    addEventListener('keydown', enter);
+    return () => removeEventListener('keydown', enter);
+  });
 
   const set = (i: number, raw: RawInput) => setRaws((rs) => rs.map((r, j) => (j === i ? raw : r)));
   const onKey = (k: Key) => {
@@ -40,7 +51,7 @@ export function AnswerForm({ fields, onSubmit, left, submitLabel = 'OK' }: Props
         {all.length > 0 && <Keypad onKey={onKey} more={all.length > 1} />}
         <div class="botones">
           {left}
-          <button type="button" class="boton principal" disabled={!ready} onClick={() => onSubmit(parsed.map((p) => (p as { ok: true; value: Answer }).value))}>{submitLabel}</button>
+          <button type="button" class="boton principal" disabled={!ready} onClick={send}>{submitLabel}</button>
         </div>
       </div>
     </div>

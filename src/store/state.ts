@@ -17,7 +17,7 @@ export interface LogEntry {
 }
 
 export interface Settings {
-  theme: 'oscuro' | 'claro';
+  dark: boolean;
   sound: boolean;
   vibration: boolean;
   /** Color e ícono elegidos entre las sorpresas; null es el de siempre. */
@@ -53,7 +53,7 @@ export interface AppState {
 export const initialState = (): AppState => ({
   version: 1, examDate: null, anchor: null, time: null, onboarded: false, setup: 'hola',
   skills: initialSkills(), streak: initialStreak(), points: 0, owned: [],
-  settings: { theme: 'oscuro', sound: false, vibration: true, color: null, icon: null },
+  settings: { dark: false, sound: false, vibration: true, color: null, icon: null },
   diagnostic: null, simulacro: null, pending: [], session: null, attempt: null, lastBackupDay: null,
 });
 

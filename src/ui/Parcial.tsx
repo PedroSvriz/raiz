@@ -7,13 +7,13 @@ import { dispatch } from './store';
 
 const LABEL: Record<ItemStatus, string> = { lista: 'Listo', cerca: 'Cerca', lejos: 'Falta', repasar: 'Para repasar', 'proxima-entrega': 'Próxima entrega' };
 
-export function Medidor({ model, log }: { model: Model; log: LogEntry[] }) {
+export function Medidor({ model, log, note }: { model: Model; log: LogEntry[]; note?: string }) {
   const { ready, total, needed } = readiness(model.app.skills, log);
   return (
     <div class="medidor" data-testid="medidor">
       <p><strong>Parcial: {ready} de {total}</strong></p>
       <div class="bloques" aria-hidden="true">{Array.from({ length: total }, (_, i) => <span key={i} class={`${i < ready ? 'lleno' : ''} ${i === needed ? 'corte' : ''}`} />)}</div>
-      <p class="suave">{ready >= needed ? 'Con lo que ya sabés, este modelo se aprueba.' : `Con ${needed} se aprobaba este modelo.`}</p>
+      <p class="suave">{note ?? (ready >= needed ? 'Con lo que ya sabés, este modelo se aprueba.' : `Con ${needed} se aprobaba este modelo.`)}</p>
     </div>
   );
 }

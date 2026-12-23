@@ -43,11 +43,11 @@ export function Diagnostic({ model }: { model: Model }) {
   const progress = (100 * (d.block * 2 + (d.which === 'segunda' ? 1 : 0))) / MOST;
   return (
     <main class="practica">
-      <header class="arriba">
+      <header class="banda"><div class="arriba">
         <button type="button" class="cerrar" aria-label="Salir" data-testid="salir" onClick={() => dispatch({ type: 'salir' })}>✕</button>
-        <div class="barra" role="progressbar" aria-valuenow={Math.round(progress)} aria-label="Avance del mini parcial"><span style={{ width: `${Math.max(3, progress)}%` }} /></div>
+        <div class="barra" role="progressbar" aria-valuenow={Math.round(progress)} aria-label="Avance del mini parcial"><span style={{ width: `${Math.max(3, progress)}%` }} /></div></div>
+        <p class="momento">Mini parcial. Lo que no sepas, saltealo: también me sirve.</p>
       </header>
-      <p class="momento">Mini parcial. Lo que no sepas, saltealo: también me sirve.</p>
       <div class="pantalla" key={ex.key}>
         <div class="cuerpo">
           <p class="consigna"><RichText text={ex.prompt} big /></p>

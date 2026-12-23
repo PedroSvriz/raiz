@@ -64,7 +64,7 @@ export function Yo({ model, log }: { model: Model; log: LogEntry[] }) {
           })}</div></section>
 
         <section class="grupo"><h2>Cómo se siente</h2>
-          <Switch name="Tema claro" on={s.theme === 'claro'} change={(on) => ({ theme: on ? 'claro' : 'oscuro' })} />
+          <Switch name="Modo oscuro" on={s.dark} change={(dark) => ({ dark })} />
           <Switch name="Sonido" on={s.sound} change={(sound) => ({ sound })} />
           <Switch name="Vibración" on={s.vibration} change={(vibration) => ({ vibration })} /></section>
 

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { dayOf } from '../../src/engine/day';
+import { initialState } from '../../src/store/state';
 import { withLearned } from '../helpers';
 import { finishSession, saved, seed } from './util';
 
@@ -57,12 +58,18 @@ const ready = { onboarded: true, session: null, attempt: null, skills: withLearn
 
 test('camino: el estado de cada tema, y tocarlo abre sus tarjetas', async ({ page }) => {
   await seed(page, ready);
-  await button(page, 'Camino').tap();
   await expect(page.getByTestId('tema-B4')).toContainText('Firme');
   await expect(page.getByTestId('tema-B5')).toContainText('Sigue');
   await expect(page.getByTestId('tema-B7')).toContainText('Cuadrado de un binomio');
   await page.getByTestId('tema-B4').tap();
   await expect(page.getByRole('dialog', { name: 'Raíces' })).toBeVisible();
+});
+
+test('al abrir, el camino muestra por dónde va aunque esté avanzado', async ({ page }) => {
+  await seed(page, { ...ready, skills: withLearned(11, 'firme', day + 5) });
+  await expect(page.locator('.tema-ahora')).toBeInViewport();
+  await expect(page.getByRole('button', { name: /Empezar/ })).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(412);
 });
 
 test('una fecha de parcial pasada se avisa en Hoy y se cambia en Yo', async ({ page }) => {
@@ -82,13 +89,13 @@ test('yo: el informe se copia, y tema, sonido y vibración se guardan', async ({
   await button(page, 'Copiar informe para Claude').tap();
   await expect(page.getByText('Copiado')).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('B4 Raíces: firme');
-  await page.getByRole('switch', { name: 'Tema claro' }).tap();
-  await expect(page.locator('html')).toHaveAttribute('data-tema', 'claro');
+  await page.getByRole('switch', { name: 'Modo oscuro' }).tap();
+  await expect(page.locator('html')).toHaveAttribute('data-tema', 'oscuro');
   await page.getByRole('switch', { name: 'Sonido' }).tap();
   await page.getByRole('switch', { name: 'Vibración' }).tap();
   await button(page, /Color lila/).tap();
   await expect(page.locator('html')).toHaveAttribute('data-color', 'lila');
-  await expect.poll(async () => (await saved(page)).settings).toEqual({ theme: 'claro', sound: true, vibration: false, color: 'color-lila', icon: null });
+  await expect.poll(async () => (await saved(page)).settings).toEqual({ dark: true, sound: true, vibration: false, color: 'color-lila', icon: null });
 });
 
 test('yo: guardar una copia, borrar todo y recuperarla', async ({ page }) => {
@@ -129,4 +136,13 @@ test('se ven la barra de nivel y el momento elegido', async ({ page }) => {
   expect((await page.locator('.cuerpo > .barra').boundingBox())!.height).toBeGreaterThan(5);
   const border = (name: string) => button(page, name).evaluate((e) => getComputedStyle(e).borderColor);
   expect(await border('Después de cenar')).not.toBe(await border('Antes de dormir'));
+});
+
+test('en Hoy se lee cuánto falta para el parcial, de día y de noche', async ({ page }) => {
+  const { settings } = initialState();
+  for (const dark of [false, true]) {
+    await seed(page, { ...ready, settings: { ...settings, dark } });
+    const [text, back] = await page.locator('.medidor-boton').evaluate((b) => [getComputedStyle(b.querySelector('strong')!).color, getComputedStyle(b).backgroundColor]);
+    expect(text).not.toBe(back);
+  }
 });

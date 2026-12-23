@@ -19,7 +19,7 @@ export default defineConfig({
       workbox: { globPatterns: ['**/*.{js,css,html,woff2,svg,png}'], cleanupOutdatedCaches: true },
       manifest: {
         name: 'Raíz', short_name: 'Raíz', lang: 'es-AR', description: 'Matemática de a 10 minutos, desde lo más básico hasta el parcial.',
-        display: 'standalone', orientation: 'portrait', background_color: '#12161c', theme_color: '#12161c',
+        display: 'standalone', orientation: 'portrait', background_color: '#f3f5f8', theme_color: '#1f7a57',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },

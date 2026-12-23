@@ -17,7 +17,7 @@ async function toExercise(page: import('@playwright/test').Page) {
 }
 
 test('de Hoy a la práctica: tarjetas, ejemplo y ejercicio', async ({ page }) => {
-  await expect(page.getByText('Números con signo')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Números con signo' })).toBeVisible();
   await page.getByRole('button', { name: /Empezar/ }).tap();
   await expect(page.getByText('ir a la derecha')).toBeVisible();
   for (let i = 0; i < 3; i++) await page.getByTestId('seguir').tap();

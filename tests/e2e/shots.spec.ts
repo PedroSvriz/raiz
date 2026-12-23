@@ -100,7 +100,6 @@ test('capturas de la primera vez y los perfiles', async ({ page }) => {
     streak: { current: 6, best: 9, totalDays: 21, lastDay: today - 1, shields: 1, toShield: 6 }, anchor: 'Después de cenar', time: '21:30', lastBackupDay: today - 20 };
   await seed(page, base);
   await snap('y-6hoy');
-  await page.getByRole('button', { name: 'Camino', exact: true }).tap();
   await snap('y-7camino');
   await page.getByRole('button', { name: 'Yo', exact: true }).tap();
   await snap('y-8yo');
@@ -128,4 +127,37 @@ test('capturas de las ayudas', async ({ page }) => {
   await page.getByRole('button', { name: 'Mostrame' }).tap(); await snap('ay-7-paso-mostrado');
   await seed(page, { onboarded: true, diagnostic: startDiagnostic(makeRng(3)) });
   await page.getByTestId('salir').tap(); await snap('ay-8-hoy');
+});
+for (const dark of [false, true]) for (const pc of [false, true]) test(`capturas del diseño ${pc ? 'pc' : 'cel'} ${dark ? 'noche' : 'dia'}`, async ({ browser }) => {
+  const page = await browser.newPage({ viewport: pc ? { width: 1366, height: 768 } : { width: 412, height: 915 }, deviceScaleFactor: pc ? 1 : 2, hasTouch: !pc, isMobile: !pc, baseURL: 'http://localhost:5199' });
+  const name = `d-${pc ? 'pc' : 'cel'}-${dark ? 'noche' : 'dia'}`;
+  const snap = async (n: string, wait = 450) => { await page.waitForTimeout(wait); await page.screenshot({ path: `${dir}/${name}-${n}.png` }); };
+  const settings = { dark, sound: false, vibration: true, color: null, icon: null };
+  const today = dayOf(new Date());
+  const base = { onboarded: true, settings, session: null, attempt: null, points: 260, streak: { current: 3, best: 3, lastDay: today - 1, shields: 1, totalDays: 3 } };
+  await seed(page, { ...base, skills: withLearned(5, 'firme', today + 5) } as never);
+  await snap('1-hoy');
+  const at = async (id: 'B2' | 'B8' | 'B4', stage: number) => {
+    const ex = REGISTRY[id]!.generators[1].make(3, 1);
+    const session = { ...newSession('uno', 0), current: { type: 'ejercicio', slot: 'nuevo', stage, exercise: ex } as const };
+    await seed(page, { ...base, skills: withLearned(5, 'firme', today + 5), session, attempt: start(ex) } as never);
+    return ex;
+  };
+  await at('B8', 5); await snap('2-ejercicio');
+  await page.getByRole('button', { name: 'No entiendo', exact: true }).click(); await snap('3-ayuda');
+  const ex = await at('B4', 5);
+  if (pc) { for (const [i, f] of ex.fields.entries()) { void f; await page.getByTestId(`casillero-${i}-${f.answer.kind === 'surd' ? 'coef' : 'v'}`).click(); } }
+  if (!pc) { await fill(page, ex.fields); await page.getByRole('button', { name: 'OK', exact: true }).click(); await snap('4-bien', 330); }
+  await seed(page, { ...base, skills: withLearned(5, 'firme', today + 5) } as never);
+  await page.getByRole('button', { name: 'Parcial', exact: true }).click(); await snap('5-parcial');
+  await page.getByRole('button', { name: 'Yo', exact: true }).click(); await snap('6-yo');
+  await page.close();
+});
+test('capturas pc primera vez', async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, baseURL: 'http://localhost:5199' });
+  const snap = async (n: string) => { await page.waitForTimeout(450); await page.screenshot({ path: `${dir}/p-${n}.png` }); };
+  await page.goto('/?seed=7'); await page.getByRole('heading', { name: 'Vamos de a poco' }).waitFor(); await snap('1');
+  await page.getByRole('button', { name: 'Empezar', exact: true }).click(); await page.getByRole('button', { name: 'Todavía no sé' }).click();
+  await page.getByRole('button', { name: 'Hacer el mini parcial' }).click(); await snap('2');
+  await page.close();
 });
