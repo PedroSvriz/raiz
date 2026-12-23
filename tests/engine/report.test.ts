@@ -14,9 +14,9 @@ const state = (): AppState => ({
   streak: { current: 4, best: 9, totalDays: 21, lastDay: 100, shields: 1, toShield: 4 },
 });
 
-test('trae la fecha, los días, las 14 habilidades con su estado y los ítems del parcial', () => {
+test('trae la fecha, los días, todos los temas con su estado y los ítems del parcial', () => {
   const logs = [entry({ skill: 'B11', examItem: '1c' }), entry({ skill: 'B11', examItem: '1c', day: 99 })];
-  const text = buildReport({ ...state(), skills: withLearned(14, 'firme', 110) }, logs, 100);
+  const text = buildReport({ ...state(), skills: withLearned(SKILLS.length, 'firme', 110) }, logs, 100);
   expect(text).toContain('15/03/2027');
   expect(text).toContain('21 días');
   for (const s of SKILLS) expect(text).toMatch(new RegExp(`${s.id} ${s.name}: firme`));
@@ -52,5 +52,5 @@ test('sin fecha y sin práctica también se entiende', () => {
 
 test('entra en 3.000 caracteres aunque haya de todo', () => {
   const logs = SKILLS.flatMap(({ id }) => mistakes(id).flatMap(([m], i) => times(20 + i, { skill: id, mistakeId: m, outcome: 'pasos', helped: true })));
-  expect(buildReport({ ...state(), skills: withLearned(14, 'dominada', 110) }, logs, 100).length).toBeLessThanOrEqual(3000);
+  expect(buildReport({ ...state(), skills: withLearned(SKILLS.length, 'dominada', 110) }, logs, 100).length).toBeLessThanOrEqual(3000);
 });

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { EXAM } from '../content/exam';
-import { SHORT_MS, type Check, elapsed, score } from '../engine/simulacro';
+import { type Check, elapsed, limitOf, score } from '../engine/simulacro';
 import { type SkillId, skill } from '../engine/skills';
 import { AnswerForm } from './AnswerForm';
 import { Sheet, StepLine } from './Lesson';
@@ -10,6 +10,9 @@ import type { Model } from './reducer';
 import { dispatch } from './store';
 
 const CHECKS: Record<Check, string> = { justifique: 'Justifiqué', pasos: 'No salteé pasos', signos: 'Revisé los signos' };
+const NUMBER = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho'];
+const span = (ms: number) => { const min = ms / 60_000; return min < 60 ? `${min} min` : `${min / 60} h`; };
+const list = (xs: string[]) => (xs.length < 2 ? xs.join() : `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}`);
 const clock = (ms: number) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 function Top({ title }: { title: string }) {
@@ -33,7 +36,7 @@ function Papel({ model }: { model: Model }) {
   }, [m.since]);
   return (
     <main class="practica">
-      <Top title="Simulacro corto" />
+      <Top title={`Simulacro ${m.kind ?? 'corto'}`} />
       <div class="pantalla">
         <div class="cuerpo">
           <p>Agarrá papel y lápiz. Escribí los pasos como en el parcial, y cuando termines cargás los resultados.</p>
@@ -47,7 +50,7 @@ function Papel({ model }: { model: Model }) {
         </div>
         <div class="pie">
           <div class="reloj-fila">
-            {!hidden && <p class="reloj"><strong data-testid="reloj">{clock(elapsed(m, now))}</strong> <span class="suave">de {SHORT_MS / 60_000} min</span></p>}
+            {!hidden && <p class="reloj"><strong data-testid="reloj">{clock(elapsed(m, now))}</strong> <span class="suave">de {span(limitOf(m))}</span></p>}
             <button type="button" class="link" onClick={() => setHidden(!hidden)}>{hidden ? 'Mostrar reloj' : 'Ocultar reloj'}</button>
           </div>
           <div class="botones">
@@ -66,14 +69,17 @@ function Fin({ model }: { model: Model }) {
   const failed = m.items.filter((i) => !i.ok);
   const again = failed.filter((i) => model.app.pending.some((p) => p.skill === i.exercise.skill));
   const later = failed.filter((i) => !again.includes(i));
+  const topics = [...new Set(later.map((i) => skill(i.exercise.skill).name))];
+  const whole = m.kind === 'completo';
   return (
     <main class="pantalla">
       <div class="cuerpo centrado">
         <h1 data-testid="puntaje">{right} de {total}</h1>
-        <p class="texto-grande">{right === total ? 'Los dos bien, en papel y sin ayuda.' : 'Ahora sabés qué practicar.'}</p>
-        <p class="suave">En el parcial entero hacen falta {EXAM.needed} de {EXAM.items.length}.</p>
-        {again.length > 0 && <p>La próxima sesión arranca con {again.length === 1 ? 'uno parecido al que no salió' : 'dos parecidos a los que no salieron'}.</p>}
-        {later.map((i) => <p key={i.id}>El {i.id} necesita {skill(i.exercise.skill).name}. Es un tema que todavía no vimos: ya le va a tocar.</p>)}
+        <p class="texto-grande">{right === total ? `Los ${NUMBER[total]} bien, en papel y sin ayuda.` : whole && right >= EXAM.needed ? 'Con esto, este modelo se aprueba.' : 'Ahora sabés qué practicar.'}</p>
+        <p class="suave">{whole ? `Este modelo se aprobaba con ${EXAM.needed}.` : `En el parcial entero hacen falta ${EXAM.needed} de ${EXAM.items.length}.`}</p>
+        {again.length > 0 && <p>{again.length === 1 ? 'La próxima sesión arranca con uno parecido al que no salió.' : again.length === 2 ? 'La próxima sesión arranca con dos parecidos a los que no salieron.' : 'Los que no salieron vuelven en las próximas sesiones, con ejercicios parecidos y de a pocos.'}</p>}
+        {topics.length === 1 && <p>Falta {topics[0]}. Es un tema que todavía no vimos: ya le va a tocar.</p>}
+        {topics.length > 1 && <p>Hay temas que todavía no vimos: {list(topics)}. Ya les va a tocar.</p>}
       </div>
       <div class="pie"><div class="botones"><button type="button" class="boton principal" data-testid="seguir" onClick={() => dispatch({ type: 'simulacro-cerrar' })}>Terminar</button></div></div>
     </main>

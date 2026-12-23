@@ -46,6 +46,7 @@ export async function fill(page: Page, fields: Field[]) {
     const a = f.answer;
     if (a.kind === 'rat' || a.kind === 'pi') await put('v', show(a.value));
     else if (a.kind === 'ratSet') for (const [j, v] of a.values.entries()) await put(`v${j}`, show(v));
+    else if (a.kind === 'cx') { await put('re', show(a.re)); await put('im', show(a.im)); }
     else if (a.kind === 'surd') { await put('coef', show(a.coef)); await put('rad', `${a.rad}`); }
     else if (a.kind === 'poly') for (const [j, c] of a.coefs.entries()) await put(`c${j}`, show(c));
     else if (a.kind === 'mono') { await put('coef', show(a.coef)); for (const [l, e] of Object.entries(a.exps)) await put(l, `${e}`); }

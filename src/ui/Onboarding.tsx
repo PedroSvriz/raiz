@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { examPassed } from '../engine/day';
+import { MOST } from '../engine/diagnostic';
 import type { AppState } from '../store/state';
 import { ExamDate, Moment, Recover } from './Settings';
 import type { Action, Model } from './reducer';
@@ -48,7 +49,7 @@ export function Onboarding({ model }: { model: Model }) {
       <Screen title="Un mini parcial, sin nota" foot={<>
         <Main onClick={() => dispatch({ type: 'diagnostico-empezar' })}>{app.diagnostic ? 'Seguir con el mini parcial' : 'Hacer el mini parcial'}</Main>
         <Other onClick={() => dispatch({ type: 'diagnostico-dejar' })}>Prefiero arrancar desde el principio</Other></>}>
-        <p class="texto-grande">Son entre 3 y 11 cuentas. Sirve para no hacerte repetir lo que ya sabés.</p>
+        <p class="texto-grande">Son entre 3 y {MOST} cuentas. Sirve para no hacerte repetir lo que ya sabés.</p>
         <p>Si algo no te suena, tocá «Todavía no lo sé». Es una respuesta tan útil como cualquier otra.</p>
       </Screen>
     );

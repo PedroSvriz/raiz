@@ -89,20 +89,20 @@ export function span({ from, to, closedFrom = false, closedTo = false }: Span): 
 export const PLANE = { size: 338, unit: 26 };
 const px = (x: number) => PLANE.size / 2 + x * PLANE.unit;
 const py = (y: number) => PLANE.size / 2 - y * PLANE.unit;
-export function grid(): string {
+export function grid([across, up]: [string, string] = ['x', 'y']): string {
   const all = Array.from({ length: 13 }, (_, i) => i - 6);
   const lines = all.map((n) => `<path d="M ${px(n)} ${py(6)} V ${py(-6)} M ${px(-6)} ${py(n)} H ${px(6)}" class="rejilla"/>`).join('');
   const marks = all.filter((n) => n !== 0 && n % 2 === 0)
     .map((n) => text(px(n), py(0) + 17, n < 0 ? `–${-n}` : n, 'marca') + text(px(0) - 13, py(n) + 5, n < 0 ? `–${-n}` : n, 'marca')).join('');
-  return `${lines}<path d="M ${px(0)} 4 V ${PLANE.size - 4} M 4 ${py(0)} H ${PLANE.size - 4}" class="ejes"/>${marks}${text(PLANE.size - 8, py(0) - 9, 'x', 'fuerte')}${text(px(0) + 13, 15, 'y', 'fuerte')}`;
+  return `${lines}<path d="M ${px(0)} 4 V ${PLANE.size - 4} M 4 ${py(0)} H ${PLANE.size - 4}" class="ejes"/>${marks}${text(PLANE.size - (across.length > 1 ? 14 : 8), py(0) - 9, across, 'fuerte')}${text(px(0) + (up.length > 1 ? 18 : 13), 15, up, 'fuerte')}`;
 }
 export const dot = (x: number, y: number) => `<circle cx="${px(x)}" cy="${py(y)}" r="8" class="punto"/>`;
 
 /** El plano con puntos marcados, y el camino desde el centro si se pide. */
-export function plane(points: { x: number; y: number; label: string }[], path = false): string {
+export function plane(points: { x: number; y: number; label: string }[], path = false, axes?: [string, string]): string {
   const roads = path ? points.map((p) => `<path d="M ${px(0)} ${py(0)} H ${px(p.x)} V ${py(p.y)}" class="trazo"/>`).join('') : '';
   const names = points.map((p) => dot(p.x, p.y) + text(px(p.x), py(p.y) + (p.y < 0 ? 28 : -14), p.label, 'fuerte')).join('');
-  return svg(PLANE.size, PLANE.size, `Plano con ${points.map((p) => p.label).join(' y ')}`, grid() + roads + names);
+  return svg(PLANE.size, PLANE.size, `Plano con ${points.map((p) => p.label).join(' y ')}`, grid(axes) + roads + names);
 }
 
 /** Triángulo rectángulo con sus dos lados y la distancia. */

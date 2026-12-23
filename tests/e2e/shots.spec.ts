@@ -77,7 +77,7 @@ test('capturas del medidor y el simulacro', async ({ page }) => {
   await snap('p-1hoy');
   await page.getByRole('button', { name: 'Parcial', exact: true }).tap();
   await snap('p-2parcial');
-  const m = startMock(makeRng(4), Date.now() - 754_000);
+  const m = startMock(makeRng(4), Date.now() - 754_000, 'corto', skills);
   await seed(page, { ...base, skills, simulacro: m });
   await snap('p-3papel');
   await seed(page, { ...base, skills, simulacro: loadResults(m, Date.now()) });
@@ -161,3 +161,54 @@ test('capturas pc primera vez', async ({ browser }) => {
   await page.getByRole('button', { name: 'Hacer el mini parcial' }).click(); await snap('2');
   await page.close();
 });
+for (const [name, pc, dark] of [['cel-dia', false, false], ['cel-noche', false, true], ['pc-dia', true, false]] as const) {
+  const open = async (browser: import('@playwright/test').Browser) => {
+    const page = await browser.newPage({ viewport: pc ? { width: 1366, height: 768 } : { width: 412, height: 915 }, deviceScaleFactor: 1, hasTouch: !pc, isMobile: !pc, baseURL: 'http://localhost:5199' });
+    const snap = async (n: string) => { await page.waitForTimeout(350); await page.screenshot({ path: `${dir}/x-${name}-${n}.png` }); };
+    const today = dayOf(new Date());
+    const base = { onboarded: true, settings: { dark, sound: false, vibration: true, color: null, icon: null }, session: null, attempt: null, diagnostic: null, simulacro: null, points: 900, streak: { current: 3, best: 9, lastDay: today - 1, shields: 1, totalDays: 23, toShield: 3 }, skills: withLearned(17, 'firme', today + 5) };
+    return { page, snap, base, today };
+  };
+  test(`capturas de complejos ${name}`, async ({ browser }) => {
+    test.setTimeout(120_000);
+    const { page, snap, base } = await open(browser);
+    await seed(page, base as never); await snap('01-hoy');
+    await page.getByTestId('tema-C8').scrollIntoViewIfNeeded(); await snap('03-camino');
+    const ses = newSession('completa', Date.now());
+    for (const [id, card] of [['C1', 0], ['C4', 0], ['C9', 0], ['C9', 1], ['C6', 0]] as const) {
+      await seed(page, { ...base, session: { ...ses, current: { type: 'tarjetas', skill: id } } } as never);
+      for (let i = 0; i < card; i++) await page.getByTestId('seguir').click();
+      await snap(`1-${id}-tarjeta${card + 1}`);
+    }
+    for (const [id, variant, d] of [['C2', 'producto', 2], ['C3', 'cociente', 3], ['C4', 'ubicar', 1], ['C9', 'dibujo', 2], ['C9', 'pertenece', 2], ['C9', 'pertenece', 3], ['C5', 'notables', 2], ['C6', 'a-exponencial', 3], ['C7', 'vf-producto', 3], ['C8', 'primera', 2], ['C10', 'igualar', 2]] as const) {
+      const exercise = REGISTRY[id]!.generators.find((g) => g.variant === variant)!.make(8, d);
+      await seed(page, { ...base, attempt: start(exercise), session: { ...ses, current: { type: 'ejercicio', slot: 'mezcla', stage: 5, exercise } } } as never);
+      await snap(`2-${id}-${variant}-${d}`);
+    }
+    await page.close();
+  });
+  test(`capturas del parcial entero ${name}`, async ({ browser }) => {
+    test.setTimeout(120_000);
+    const { page, snap, base, today } = await open(browser);
+    await seed(page, { ...base, skills: withLearned(14, 'firme', today + 5) } as never); await snap('30-nota');
+    await page.getByRole('button', { name: 'Parcial', exact: true }).click(); await snap('31-parcial');
+    const m = startMock(makeRng(4), Date.now() - 754_000, 'completo', base.skills);
+    await seed(page, { ...base, simulacro: m } as never); await snap('32-papel');
+    await page.locator('.cuerpo').evaluate((e) => e.scrollTo(0, 9999)); await snap('33-papel');
+    let c = loadResults(m, Date.now());
+    for (let i = 0; i < 4; i++) c = nextMock(answerMock(c, true));
+    await seed(page, { ...base, simulacro: c } as never); await snap('34-2b');
+    await fill2(page, c.items[4].exercise.fields.length); await snap('35-2b');
+    c = answerMock(c, false);
+    await seed(page, { ...base, simulacro: c } as never); await snap('36-2b');
+    for (let i = 0; i < 4 && c.phase !== 'fin'; i++) { c = nextMock(c); if (c.phase === 'cargar') c = answerMock(c, i > 1); }
+    await seed(page, { ...base, simulacro: c } as never); await snap('37-fin');
+    let d = startDiagnostic(makeRng(4), Object.keys(base.skills).filter((id) => id.startsWith('B')) as never);
+    d = answerDiagnostic(d, true, makeRng(1));
+    await seed(page, { ...base, diagnostic: d } as never); await snap('38-mini');
+    while (!d.done) d = answerDiagnostic(d, false, makeRng(1));
+    await seed(page, { ...base, skills: { ...withLearned(14, 'firme', today + 5), C1: placement(d, 100).C1, C2: placement(d, 100).C2, C3: placement(d, 100).C3 }, diagnostic: d } as never); await snap('39-mapa');
+    await page.close();
+  });
+}
+const fill2 = async (page: import('@playwright/test').Page, n: number) => { await page.getByTestId('opcion-0-bien').click(); if (n > 1) await page.getByTestId('opcion-1-no').click(); };

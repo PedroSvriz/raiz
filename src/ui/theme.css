@@ -2,7 +2,7 @@
   --fondo: #f3f5f8; --panel: #ffffff; --panel-2: #e4e8ee; --linea: #c4cbd6;
   --tinta: #1c2230; --suave: #566074; --acento: #1f7a57; --sobre-acento: #ffffff;
   --error: #8c2f12; --error-fondo: #fbe9e2; --ayuda: #1f4b8f; --ayuda-fondo: #e4edfb;
-  --g-numeros: #1f7a57; --g-potencias: #a34d1c; --g-letras: #4d51b5; --g-ecuaciones: #1f6a91; --g-plano: #95406b; --sobre-tono: #ffffff;
+  --g-numeros: #1f7a57; --g-potencias: #a34d1c; --g-letras: #4d51b5; --g-ecuaciones: #1f6a91; --g-plano: #95406b; --g-complejos: #7a6212; --g-giros: #72489a; --sobre-tono: #ffffff;
   --banda: var(--acento); --sobre-banda: var(--sobre-acento);
   --alto-tecla: 56px;
   color-scheme: light;
@@ -11,7 +11,7 @@
   --fondo: #14171f; --panel: #1d222d; --panel-2: #2a3140; --linea: #3b4456;
   --tinta: #eef0f5; --suave: #a6afc0; --acento: #6cc9a1; --sobre-acento: #0c2219;
   --error: #ffb59c; --error-fondo: #35231f; --ayuda: #a9c8ff; --ayuda-fondo: #1f2a3d;
-  --g-numeros: #6cc9a1; --g-potencias: #e6a06f; --g-letras: #a9acf4; --g-ecuaciones: #73b8dc; --g-plano: #dc94b6; --sobre-tono: #14171f;
+  --g-numeros: #6cc9a1; --g-potencias: #e6a06f; --g-letras: #a9acf4; --g-ecuaciones: #73b8dc; --g-plano: #dc94b6; --g-complejos: #d6bd6b; --g-giros: #c6a5e8; --sobre-tono: #14171f;
   color-scheme: dark;
 }
 [data-color='coral'] { --acento: #b3401f; --sobre-acento: #ffffff; }
@@ -31,6 +31,8 @@
 [data-grupo='letras'] { --tono: var(--g-letras); }
 [data-grupo='ecuaciones'] { --tono: var(--g-ecuaciones); }
 [data-grupo='plano'] { --tono: var(--g-plano); }
+[data-grupo='complejos'] { --tono: var(--g-complejos); }
+[data-grupo='giros'] { --tono: var(--g-giros); }
 .con-tono { --acento: var(--tono); --sobre-acento: var(--sobre-tono); }
 
 * { box-sizing: border-box; margin: 0; }
@@ -157,7 +159,8 @@ h2 { font-size: 22px; line-height: 1.25; font-weight: 700; }
 .con-dibujo .opcion > span:last-child { font-size: 15px; color: var(--suave); }
 .campo ~ .opciones { display: grid; grid-template-columns: 1fr 1fr; }
 .respuesta:has(.campo ~ .opciones) { max-height: 78%; }
-.campo ~ .opciones .campo-nombre { grid-column: 1 / -1; }
+.opciones.de-a-dos { display: grid; grid-template-columns: 1fr 1fr; }
+.campo ~ .opciones .campo-nombre, .de-a-dos .campo-nombre { grid-column: 1 / -1; }
 .resultado-valor .figura { background: none; padding: 0; }
 .opcion > span:last-child { min-width: 0; overflow-x: auto; overflow-y: hidden; }
 .elegido { border-color: var(--acento); background: color-mix(in srgb, var(--acento) 16%, var(--panel)); }
@@ -202,6 +205,9 @@ svg .marca { font-size: 13px; paint-order: stroke; stroke: var(--panel); stroke-
 svg .relleno { fill: var(--panel-2); }
 svg .punteado { stroke-dasharray: 6 6; }
 svg .fino { stroke-width: 2; }
+svg .zona { fill: var(--acento); opacity: .26; }
+svg .borde { stroke: var(--acento); stroke-width: 2.5; fill: none; }
+svg .borde.punteado { stroke-dasharray: 5 5; }
 .plano { background: var(--panel); border-radius: 18px; padding: 0; max-width: 380px; width: 100%; margin-inline: auto; touch-action: none; cursor: crosshair; }
 .plano svg { display: block; width: 100%; height: auto; }
 .plano:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
@@ -225,7 +231,6 @@ svg .fino { stroke-width: 2; }
 .item-id { font-weight: 700; color: var(--acento); }
 .item-estado { font-size: 14px; color: var(--suave); white-space: nowrap; }
 .item-lista .item-estado { color: var(--acento); font-weight: 700; }
-.item-proxima-entrega { opacity: .6; }
 .enunciado { background: var(--panel); border-radius: 16px; padding: 14px 16px; }
 .reloj-fila { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
 .reloj { margin: 0; font-variant-numeric: tabular-nums; font-size: 20px; }
@@ -300,6 +305,8 @@ summary { min-height: 48px; display: flex; align-items: center; color: var(--ayu
   .ancha .hoy .plan { gap: 8px; padding-bottom: 16px; }
   .ancha .hoy .boton { flex: none; }
   .teclado { max-width: 460px; width: 100%; margin-inline: auto; }
+  .figura svg { max-height: 40vh; }
+  .con-dibujo.de-a-dos { grid-template-columns: repeat(4, 1fr); }
   .fondo-hoja { align-items: center; }
   .hoja { border-radius: 24px; animation-name: entrar; }
 }

@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { withLearned } from '../helpers';
+import { REGISTRY } from '../../src/content/registry';
+import { start } from '../../src/engine/attempt';
 import { dayOf } from '../../src/engine/day';
+import { newSession } from '../../src/engine/session';
 import { saved, seed } from './util';
 
 test.use({ viewport: { width: 1366, height: 768 }, isMobile: false, deviceScaleFactor: 1 });
@@ -29,6 +32,18 @@ test('en la compu se contesta con el teclado y Enter', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('mensaje')).toBeVisible();
   await expect.poll(async () => (await saved(page)).attempt!.phase).toBe('segundo');
+});
+
+test('en la compu los dibujos entran enteros, con su texto y las cuatro opciones a la vista', async ({ page }) => {
+  const session = newSession('completa', Date.now());
+  await seed(page, { ...ready, session: { ...session, current: { type: 'tarjetas', skill: 'C9' } } });
+  await expect(page.locator('.figura svg')).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText('es la distancia al centro.')).toBeInViewport({ ratio: 1 });
+  const exercise = REGISTRY.C9!.generators.find((g) => g.variant === 'pertenece')!.make(8, 3);
+  await seed(page, { ...ready, attempt: start(exercise), session: { ...session, current: { type: 'ejercicio', slot: 'mezcla', stage: 5, exercise } } });
+  await expect(page.locator('.opcion .figura svg')).toHaveCount(4);
+  for (const svg of await page.locator('.opcion .figura svg').all()) await expect(svg).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.opcion', { hasText: /^Sí$/ })).toBeInViewport({ ratio: 1 });
 });
 
 test('en el mini parcial no se ve el camino, para no espiar las tarjetas', async ({ page }) => {

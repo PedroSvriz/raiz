@@ -78,10 +78,23 @@ test('en la lección, los pasos a la vista no muestran ya el resultado', () => {
         const last = ex.steps[(ex.reveals ?? ex.steps.length - 1) - 1];
         if (!last) return false;
         const ends = formulas(last.shown).map((f) => f.split('=').at(-1)!.trim());
-        const answer = ex.fields.flatMap((f) => formulas(showAnswer(f)));
-        return answer.length > 0 && answer.every((v) => ends.includes(v));
+        const answer = ex.fields.map((f) => formulas(showAnswer(f)));
+        // Lo que se elige con palabras, como «Sí», no se puede ver así: se prueba en su tema.
+        return answer.every((a) => a.length > 0 && a.every((v) => ends.includes(v)));
       });
       expect(shown.length / 200, `${id} ${g.variant}: ${shown[0]?.prompt}`).toBeLessThan(0.05);
+    }
+  }
+});
+
+test('lo que se pregunta en un paso usa solo letras que ya aparecieron', () => {
+  for (const [id, c] of Object.entries(REGISTRY)) for (const g of c!.generators) for (const ex of all(id as SkillId, g.variant, LEVELS, 60)) {
+    let seen = ex.prompt;
+    for (const s of ex.steps) {
+      for (const f of formulas(s.ask?.prompt ?? '')) for (const letter of f.replace(/\\[a-z]+/gi, ' ').match(/[zwu]/g) ?? []) {
+        expect(formulas(seen).some((x) => x.replace(/\\[a-z]+/gi, ' ').includes(letter)), `${ex.key}: «${s.ask!.prompt}» nombra ${letter}`).toBe(true);
+      }
+      seen += s.shown;
     }
   }
 });

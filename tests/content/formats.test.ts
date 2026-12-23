@@ -23,6 +23,11 @@ describe('ordenar los pasos', () => {
   test('con menos de 3 pasos no tiene sentido', () => {
     expect(toOrder({ ...ex, steps: ex.steps.slice(0, 2) }, makeRng(1))).toBeNull();
   });
+  test('con más de 6 tampoco: son demasiados para ordenar en el celular', () => {
+    const many = (n: number) => ({ ...ex, steps: Array.from({ length: n }, (_, i) => ({ shown: `Paso ${i}`, simpler: 's' })) });
+    expect(toOrder(many(6), makeRng(1))).not.toBeNull();
+    expect(toOrder(many(7), makeRng(1))).toBeNull();
+  });
 });
 
 describe('encontrar el error', () => {
@@ -55,7 +60,7 @@ test('los dos formatos cumplen el contrato con todo el contenido', () => {
     for (const e of [toOrder(base, makeRng(seed)), toFindError(base, makeRng(seed))]) if (e) { assertExercise(e, 400, c.mistakeNames); made++; }
   }
   expect(made).toBeGreaterThan(500);
-});
+}, 60_000);
 
 test('escribir una respuesta como fórmula', () => {
   const show = (answer: Parameters<typeof showAnswer>[0]['answer'], rest = {}) => showAnswer({ label: '', answer, ...rest });
@@ -66,6 +71,10 @@ test('escribir una respuesta como fórmula', () => {
   expect(show({ kind: 'surd', coef: rat(-1), rad: 1 })).toBe('$-1$');
   expect(show({ kind: 'pi', value: rat(5, 3) })).toBe('$\\frac{5\\pi}{3}$');
   expect(show({ kind: 'pi', value: rat(-1) })).toBe('$-\\pi$');
+  expect(show({ kind: 'cx', re: rat(3), im: rat(-2) })).toBe('$3 - 2i$');
+  expect(show({ kind: 'cx', re: rat(0), im: rat(-1) })).toBe('$-i$');
+  expect(show({ kind: 'cx', re: rat(1, 2), im: rat(3, 2) })).toBe('$\\frac{1}{2} + \\frac{3}{2}i$');
+  expect(show({ kind: 'cx', re: rat(5), im: rat(0) })).toBe('$5$');
   expect(show({ kind: 'poly', coefs: [rat(1), rat(-6), rat(9)] })).toBe('$x^{2} - 6x + 9$');
   expect(show({ kind: 'mono', coef: rat(81), exps: { a: 12, b: 1, c: 0 } })).toBe('$81a^{12}b$');
   expect(show({ kind: 'mono', coef: rat(0), exps: { a: 3 } })).toBe('$0$');

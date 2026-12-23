@@ -31,7 +31,7 @@ export function samePoly(ex: Exercise): boolean {
   return a.kind === 'poly' && POINTS.every((x) => near(evalTex(first(ex), { x }), polyAt(a.coefs, x)));
 }
 
-export const monoAt = (a: Extract<Answer, { kind: 'mono' }>, v: Vars) =>
+export const monoAt = (a: Extract<Answer, { kind: 'mono' }>, v: Record<string, number>) =>
   Object.entries(a.exps).reduce((acc, [l, e]) => acc * v[l] ** e, val(a.coef));
 
 /** La expresión con letras vale lo mismo que el monomio, para varios valores. */

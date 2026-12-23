@@ -15,6 +15,8 @@ export interface DiagnosticState {
   answers: { block: string; which: Which; ok: boolean }[];
   current: Exercise | null;
   done: boolean;
+  /** Lo que ya se sabía, si es el corto: solo pregunta complejos. */
+  known?: SkillId[];
 }
 
 const BLOCKS: Block[] = [
@@ -23,19 +25,23 @@ const BLOCKS: Block[] = [
   { id: 'expresiones', skills: ['B5', 'B6', 'B7', 'B11'], first: ['B6', 'binomio', 2], harder: ['B7', 'trinomio', 2], easier: ['B5', 'distribuir', 1] },
   { id: 'ecuaciones', skills: ['B8', 'B9', 'B10', 'B12'], first: ['B9', 'una-fraccion', 2], harder: ['B10', 'formula', 2], easier: ['B8', 'simple', 1] },
   { id: 'plano', skills: ['B13', 'B14'], first: ['B13', 'al-origen', 2], harder: ['B14', 'notables', 2], easier: ['B13', 'ubicar', 1] },
+  { id: 'complejos', skills: ['C1', 'C2', 'C3', 'C4', 'C9'], first: ['C2', 'producto', 2], harder: ['C9', 'pertenece', 2], easier: ['C1', 'partes', 1] },
+  { id: 'giros', skills: ['C5', 'C6', 'C7', 'C8', 'C10'], first: ['C6', 'a-exponencial', 2], harder: ['C8', 'primera', 2], easier: ['C5', 'ejes', 1] },
 ];
+const COMPLEX = BLOCKS.findIndex((b) => b.id === 'complejos');
 const CLOSING = 'cierre';
 const SUMS: Question = ['B1', 'signos', 1];
-/** Cuántas preguntas salen como mucho, para la barra de avance. */
+/** Cuántas preguntas salen como mucho. */
 export const MOST = BLOCKS.length * 2 + 1;
+export const MOST_SHORT = (BLOCKS.length - COMPLEX) * 2 + 1;
 
 type Answers = DiagnosticState['answers'];
 type Verdict = 'aprendida' | 'repasar' | 'nueva';
 const answered = (answers: Answers, block: string, which: Which) => answers.find((a) => a.block === block && a.which === which)?.ok;
 
 /** Cómo queda cada habilidad con lo contestado hasta ahora. */
-function verdicts(answers: Answers): Record<SkillId, Verdict> {
-  const out = Object.fromEntries(SKILLS.map((s) => [s.id, 'nueva'])) as Record<SkillId, Verdict>;
+function verdicts(answers: Answers, before: SkillId[] = []): Record<SkillId, Verdict> {
+  const out = Object.fromEntries(SKILLS.map((s) => [s.id, before.includes(s.id) ? 'aprendida' : 'nueva'])) as Record<SkillId, Verdict>;
   for (const { id, skills, first, easier } of BLOCKS) {
     const [one, two] = [answered(answers, id, 'primera'), answered(answers, id, 'segunda')];
     const proven = (skill: SkillId) => skills.filter((s) => s === skill || needsAll(skill).includes(s));
@@ -53,10 +59,10 @@ function verdicts(answers: Answers): Record<SkillId, Verdict> {
   return out;
 }
 
-/** El próximo bloque que puede cambiar algo. Los que ya se sabe que quedan nuevos no se preguntan. */
-function nextBlock(answers: Answers, from: number): number {
-  const known = verdicts(answers);
-  const i = BLOCKS.findIndex((b, n) => n >= from && b.skills.some((s) => needsAll(s).every((x) => b.skills.includes(x) || known[x] !== 'nueva')));
+/** El próximo bloque que puede cambiar algo. Si lo que se pregunta se apoya en algo nuevo, se saltea. */
+function nextBlock(answers: Answers, from: number, before?: SkillId[]): number {
+  const known = verdicts(answers, before);
+  const i = BLOCKS.findIndex((b, n) => n >= from && [b.first, b.easier].some(([s]) => needsAll(s).every((x) => b.skills.includes(x) || known[x] !== 'nueva')));
   return i < 0 ? BLOCKS.length : i;
 }
 
@@ -74,24 +80,37 @@ function closing(answers: Answers, rng: Rng): Exercise {
   return ask([skill, variant, 1], rng);
 }
 
-export function startDiagnostic(rng: Rng): DiagnosticState {
-  return { block: 0, which: 'primera', answers: [], current: ask(BLOCKS[0].first, rng), done: false };
+/** Con `known`, el corto: da por sabido eso y arranca en complejos. */
+export function startDiagnostic(rng: Rng, known?: SkillId[]): DiagnosticState {
+  const block = known ? COMPLEX : 0;
+  return { block, which: 'primera', answers: [], current: ask(BLOCKS[block].first, rng), done: false, ...(known ? { known } : {}) };
 }
+
+/** Avance de 0 a 1. Los bloques que se saltean cuentan como hechos. */
+export function progress(s: DiagnosticState): number {
+  if (s.done) return 1;
+  const from = s.known ? COMPLEX : 0;
+  return ((s.block - from) * 2 + (s.which === 'segunda' ? 1 : 0)) / (s.known ? MOST_SHORT : MOST);
+}
+/** Los temas que mira: todos, o solo los de complejos. */
+export const covers = (s: DiagnosticState): SkillId[] => BLOCKS.slice(s.known ? COMPLEX : 0).flatMap((b) => b.skills);
 
 export function answerDiagnostic(s: DiagnosticState, ok: boolean, rng: Rng): DiagnosticState {
   if (s.done) return s;
-  if (s.block >= BLOCKS.length) return { ...s, answers: [...s.answers, { block: CLOSING, which: 'primera', ok }], current: null, done: true };
+  // En lo guardado por la versión anterior, la despedida puede tener el número de un bloque nuevo.
+  const last = s.block >= BLOCKS.length || !BLOCKS[s.block].skills.includes(s.current!.skill);
+  if (last) return { ...s, answers: [...s.answers, { block: CLOSING, which: 'primera', ok }], current: null, done: true };
   const b = BLOCKS[s.block];
   const answers = [...s.answers, { block: b.id, which: s.which, ok }];
   if (s.which === 'primera') return { ...s, which: 'segunda', answers, current: ask(questionOf(b, answers, 'segunda'), rng) };
-  const block = nextBlock(answers, s.block + 1);
-  return { block, which: 'primera', answers, current: block < BLOCKS.length ? ask(BLOCKS[block].first, rng) : closing(answers, rng), done: false };
+  const block = nextBlock(answers, s.block + 1, s.known);
+  return { ...s, block, which: 'primera', answers, current: block < BLOCKS.length ? ask(BLOCKS[block].first, rng) : closing(answers, rng), done: false };
 }
 
 export function placement(s: DiagnosticState, today: number): Skills {
-  const known = verdicts(s.answers);
+  const known = verdicts(s.answers, s.known);
   const out = initialSkills();
-  for (const { id } of SKILLS) {
+  for (const id of covers(s)) {
     if (known[id] === 'aprendida') out[id] = { status: 'aprendida', stage: 5, streak: 0, interval: 0, due: today + 1, learnedOn: today, lastSeen: today };
     if (known[id] === 'repasar') out[id] = { ...out[id], status: 'repasar', stage: 3 };
   }

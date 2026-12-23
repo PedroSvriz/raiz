@@ -111,3 +111,16 @@ describe('expresiones y elecciones', () => {
     expect(check({ kind: 'choice', id: 'b' }, leer('rat', { v: '3' }))).toBe('mal');
   });
 });
+
+describe('un complejo a + bi', () => {
+  const z = { kind: 'cx' as const, re: rat(3), im: rat(-1, 2) };
+  test('se lee de dos casilleros, y hacen falta los dos', () => {
+    expect(parse('cx', { re: '3', im: '-1/2' })).toEqual({ ok: true, value: z });
+    expect(parse('cx', { re: '3', im: '' })).toEqual({ ok: false, reason: 'incompleto' });
+  });
+  test('tienen que coincidir las dos partes', () => {
+    expect(check(z, { ...z, im: rat(-2, 4) })).toBe('bien');
+    expect(check(z, { ...z, im: rat(1, 2) })).toBe('mal');
+    expect(check(z, { ...z, re: rat(-3) })).toBe('mal');
+  });
+});

@@ -16,7 +16,7 @@ const minus = (n: number) => String(n).replace('-', '−');
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
 
 /** Plano para tocar. Se puede arrastrar el punto, o moverlo con las flechas. */
-export function Plane({ value, onChange, testId }: { value: Point | null; onChange: (p: Point) => void; testId: string }) {
+export function Plane({ value, onChange, testId, axes }: { value: Point | null; onChange: (p: Point) => void; testId: string; axes?: [string, string] }) {
   const touch = (e: PointerEvent) => onChange(snap(e.clientX, e.clientY, (e.currentTarget as Element).getBoundingClientRect()));
   return (
     <div class="plano" data-testid={testId} tabIndex={0} role="application"
@@ -31,7 +31,7 @@ export function Plane({ value, onChange, testId }: { value: Point | null; onChan
         onChange({ x: clamp(from.x + step[0]), y: clamp(from.y + step[1]) });
       }}>
       <svg viewBox={`0 0 ${PLANE.size} ${PLANE.size}`} aria-hidden="true"
-        dangerouslySetInnerHTML={{ __html: grid() + (value ? dot(value.x, value.y) : '') }} />
+        dangerouslySetInnerHTML={{ __html: grid(axes) + (value ? dot(value.x, value.y) : '') }} />
     </div>
   );
 }

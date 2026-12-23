@@ -13,6 +13,16 @@ import { B11 } from './b11';
 import { B12 } from './b12';
 import { B13 } from './b13';
 import { B14 } from './b14';
+import { C1 } from './c01';
+import { C2 } from './c02';
+import { C3 } from './c03';
+import { C4 } from './c04';
+import { C5 } from './c05';
+import { C6 } from './c06';
+import { C7 } from './c07';
+import { C8 } from './c08';
+import { C9 } from './c09';
+import { C10 } from './c10';
 import type { SkillContent } from './types';
 
-export const REGISTRY: Partial<Record<SkillId, SkillContent>> = { B1, B2, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, B13, B14 };
+export const REGISTRY: Partial<Record<SkillId, SkillContent>> = { B1, B2, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, B13, B14, C1, C2, C3, C4, C9, C5, C6, C7, C8, C10 };

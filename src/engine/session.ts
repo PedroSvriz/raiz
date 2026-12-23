@@ -1,5 +1,5 @@
 import { toFindError, toOrder } from '../content/formats';
-import { type ExamItem, READY_ITEMS, mainSkill } from '../content/exam';
+import { EXAM, type ExamItem, mainSkill } from '../content/exam';
 import { REGISTRY } from '../content/registry';
 import type { Difficulty, Exercise, SkillContent } from '../content/types';
 import type { Outcome } from './attempt';
@@ -58,7 +58,10 @@ const BEFORE_CLOSING = 9;
 const MAX_BEFORE_CLOSING = 12;
 
 /** Lo que más rápido habilita ítems del parcial. */
-export const SHORT_PATH: SkillId[] = ['B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B10', 'B8', 'B9', 'B11', 'B12', 'B13', 'B14', 'B7'];
+export const SHORT_PATH: SkillId[] = [
+  'B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B10', 'B8', 'B9', 'B11', 'B13', 'B14',
+  'C1', 'C4', 'C5', 'C6', 'C2', 'C7', 'B12', 'C9', 'C8', 'B7', 'C3', 'C10',
+];
 
 export const newSession = (mode: Session['mode'], now: number, comeback = false, twins: Twin[] = []): Session => ({
   mode, startedAt: now, comeback, done: [], twins, current: null, queue: null, lesson: null, rescuedAt: 0, offered: [], detour: null,
@@ -104,7 +107,7 @@ export function next(s: Session, ctx: Context): Session {
   }
 
   const examForm = (i: ExamItem): Activity =>
-    ({ type: 'ejercicio', slot: 'mezcla', stage: 5, exercise: i.generator!.make(rng.int(1, 1_000_000_000), 3) });
+    ({ type: 'ejercicio', slot: 'mezcla', stage: 5, exercise: i.generator.make(rng.int(1, 1_000_000_000), 3) });
 
   const review = (id: SkillId, slot: Slot): Activity =>
     make(id, slot, 5, slot === 'entrada' || slot === 'cierre' || slot === 'rescate' ? 1 : skills[id].status === 'dominada' ? 3 : 2);
@@ -171,7 +174,7 @@ export function next(s: Session, ctx: Context): Session {
     // Si quedaron repasos pendientes afuera de los elegidos, la mezcla no los suma: nunca más de 5 por sesión.
     const overdue = dueSkills(skills, ctx.today, ctx.examDay);
     // El segundo de la mezcla tiene la forma del parcial, si ya se aprendió todo lo que pide algún ítem.
-    const items = READY_ITEMS.filter((i) => (i.skills as SkillId[]).every((id) => isLearned(skills[id]))
+    const items = EXAM.items.filter((i) => (i.skills as SkillId[]).every((id) => isLearned(skills[id]))
       && !used.includes(mainSkill(i)) && (queue.includes(mainSkill(i)) || !overdue.includes(mainSkill(i))));
     if (used.length === 1 && !s.comeback && items.length) return go(examForm(rng.pick(items)));
     const allowed = (fresh.length ? fresh : learnedIds).filter((id) => queue.includes(id) || !overdue.includes(id));

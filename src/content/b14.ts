@@ -10,7 +10,7 @@ import { val } from './verify';
 
 const pi = (value: Rat, mod2 = false): Answer => ({ kind: 'pi', value, ...(mod2 ? { mod2 } : {}) });
 const half = (degrees: number) => rat(degrees, 180);
-const SEN = T`\operatorname{sen}`;
+export const SEN = T`\operatorname{sen}`;
 
 /** Grados a radianes, o al revés. */
 export function radianes(degrees: number, way: 'a-radianes' | 'a-grados', d: Difficulty, seed: number): Exercise {
@@ -49,18 +49,18 @@ const VALUES = ['0', T`\frac{1}{2}`, T`\frac{\sqrt{2}}{2}`, T`\frac{\sqrt{3}}{2}
 const REFS = [0, 30, 45, 60, 90];
 const minus = (t: string) => (t === '0' ? t : t.startsWith('-') ? t.slice(1) : `-${t}`);
 /** El ángulo del primer cuadrante que tiene los mismos valores sin signo. */
-const refOf = (deg: number) => { const m = deg % 180; return m > 90 ? 180 - m : m; };
-const sinTex = (deg: number) => { const v = VALUES[REFS.indexOf(refOf(deg))]; return deg % 360 > 180 ? minus(v) : v; };
-const cosTex = (deg: number) => sinTex((deg + 90) % 360);
-const QUAD = ['primer', 'segundo', 'tercer', 'cuarto'];
-const quadOf = (deg: number) => Math.floor(deg / 90);
-const QUADS = { 0: 'Arriba a la derecha', 1: 'Arriba a la izquierda', 2: 'Abajo a la izquierda', 3: 'Abajo a la derecha' };
+export const refOf = (deg: number) => { const m = deg % 180; return m > 90 ? 180 - m : m; };
+export const sinTex = (deg: number) => { const v = VALUES[REFS.indexOf(refOf(deg))]; return deg % 360 > 180 ? minus(v) : v; };
+export const cosTex = (deg: number) => sinTex((deg + 90) % 360);
+export const QUAD = ['primer', 'segundo', 'tercer', 'cuarto'];
+export const quadOf = (deg: number) => Math.floor(deg / 90);
+export const QUADS = { 0: 'Arriba a la derecha', 1: 'Arriba a la izquierda', 2: 'Abajo a la izquierda', 3: 'Abajo a la derecha' };
 /** Cómo se llega al ángulo desde el del primer cuadrante. */
-const via = (deg: number, ref: number) => {
+export const via = (deg: number, ref: number) => {
   const r = piTex(half(ref));
   return [r, T`\pi - ${r}`, T`\pi + ${r}`, T`2\pi - ${r}`][quadOf(deg)];
 };
-const place = (deg: number) => `${QUAD[quadOf(deg)]} cuadrante, ${QUADS[quadOf(deg) as 0].toLowerCase()}`;
+export const place = (deg: number) => `${QUAD[quadOf(deg)]} cuadrante, ${QUADS[quadOf(deg) as 0].toLowerCase()}`;
 
 function notables(deg: number, fn: 'sen' | 'cos', radians: boolean, rng: Rng, d: Difficulty, seed: number): Exercise {
   const [right, other] = fn === 'sen' ? [sinTex(deg), cosTex(deg)] : [cosTex(deg), sinTex(deg)];

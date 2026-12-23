@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'vitest';
-import { itemOf } from '../../src/content/exam';
+import { EXAM, itemOf } from '../../src/content/exam';
 import { REGISTRY } from '../../src/content/registry';
 import type { Outcome } from '../../src/engine/attempt';
 import { type SkillState, type Skills, applyLesson, applyRead, applyReview, initialSkills, isLearned } from '../../src/engine/mastery';
 import { makeRng } from '../../src/engine/rng';
 import { type Activity, type Context, type Session, SHORT_PATH, acceptOffer, finish, newSession, next } from '../../src/engine/session';
-import { SKILLS, type SkillId, skill } from '../../src/engine/skills';
+import { SKILLS, type SkillId, needsAll, skill } from '../../src/engine/skills';
 import { fakeRegistry, learned, withLearned } from '../helpers';
 
 const MIN = 60_000;
@@ -86,7 +86,7 @@ test('la primera sesión termina aunque cueste todo', () => {
   expect(ex.length).toBeLessThanOrEqual(14);
 });
 test('con todo aprendido no falta práctica', () => {
-  const { ex } = play(withLearned(14, 'firme', 99));
+  const { ex } = play(withLearned(SKILLS.length, 'firme', 99));
   expect(ex.length).toBeGreaterThanOrEqual(8);
   expect(count(ex, 'nuevo')).toBe(0);
 });
@@ -169,9 +169,12 @@ describe('orden de lo nuevo', () => {
     expect(primera(withLearned(6, 'firme', 99), 160)).toBe('B7');
     expect(primera(withLearned(6, 'firme', 99), null)).toBe('B7');
   });
-  test('el camino corto tiene las 14 y respeta lo previo', () => {
+  test('el camino corto tiene todas y respeta lo previo; lo que no entra en el parcial, al final', () => {
     expect([...SHORT_PATH].sort()).toEqual(SKILLS.map((s) => s.id).sort());
     SHORT_PATH.forEach((id, i) => skill(id).needs.forEach((n) => expect(SHORT_PATH.indexOf(n)).toBeLessThan(i)));
+    const wanted = new Set(EXAM.items.flatMap((i) => (i.skills as SkillId[]).flatMap((id) => [id, ...needsAll(id)])));
+    const extra = SHORT_PATH.filter((id) => !wanted.has(id));
+    expect(SHORT_PATH.slice(-extra.length)).toEqual(extra);
   });
   test('lo que quedó a medias va antes que abrir otra', () => {
     const all = { ...withLearned(5, 'firme', 99), B8: { ...initialSkills().B8, status: 'repasar' as const, stage: 3 as const } };
@@ -204,12 +207,13 @@ describe('ejercicios con la forma del parcial', () => {
   const forms = (skills: Skills, seed: number, o = {}) => play(skills, { rng: makeRng(seed), registry: REGISTRY, ...o }).ex.filter((e) => itemOf(e.exercise));
   test('aparecen en la mezcla, uno por sesión, cuando las habilidades del ítem están aprendidas', () => {
     const seen = new Set<string>();
-    for (let seed = 1; seed <= 30; seed++) {
-      const found = forms(withLearned(14, 'firme', 110), seed);
+    for (let seed = 1; seed <= 80; seed++) {
+      const found = forms(withLearned(24, 'firme', 110), seed);
       expect(found.map((e) => e.slot)).toEqual(['mezcla']);
       seen.add(itemOf(found[0].exercise)!);
     }
-    expect([...seen].sort()).toEqual(['1a', '1b', '1c']);
+    expect([...seen].sort()).toEqual(EXAM.items.map((i) => i.id));
+    for (let seed = 1; seed <= 30; seed++) for (const e of forms(withLearned(14, 'firme', 110), seed)) expect(itemOf(e.exercise)).toMatch(/^1/);
   });
   test('no aparecen si falta aprender algo, ni al volver después de un corte', () => {
     for (let seed = 1; seed <= 30; seed++) {

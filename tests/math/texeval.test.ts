@@ -56,3 +56,26 @@ describe('comprobar que lo escrito es cierto', () => {
 test('separa las fórmulas del texto', () => {
   expect(formulas('Sumá $2 + 3$ y **después** $x^2$.')).toEqual(['2 + 3', 'x^2']);
 });
+
+describe('con números complejos', () => {
+  const z: [number, number] = [-Math.sqrt(3), 1];
+  test.each([
+    'i^2 = -1', 'i^{23} = -i', String.raw`\sqrt{-16} = 4i`, '(2 + 3i)(1 - i) = 5 + i',
+    String.raw`\frac{5}{2 - i} = 2 + i`, String.raw`|3 - 4i| = 5`, String.raw`\overline{3 - 4i} = 3 + 4i`,
+    String.raw`2e^{\frac{5\pi}{6}i} = -\sqrt{3} + i`, String.raw`e^{\pi i} = -1`,
+    String.raw`2\left(\cos \frac{\pi}{3} + i \operatorname{sen} \frac{\pi}{3}\right) = 1 + \sqrt{3}\,i`,
+    String.raw`\arg(-2i) = \frac{3\pi}{2}`, String.raw`\arg(5) = 0`, String.raw`\operatorname{Re}(2 - 7i) = 2`, String.raw`\operatorname{Im}(2 - 7i) = -7`,
+    String.raw`\sqrt[3]{8} = 2`, String.raw`|2 - i| \cdot |i| = \sqrt{5}`,
+  ])('es cierto: %s', (f) => expect(holds(f)).toBe(true));
+  test.each(['i^2 = 1', String.raw`|3 - 4i| = 7`, String.raw`2e^{\frac{\pi}{6}i} = 1 + \sqrt{3}\,i`, String.raw`\arg(-1 - i) = \frac{\pi}{4}`, '(1 + i)^2 = 2'])(
+    'es falso: %s', (f) => expect(holds(f)).toBe(false));
+  test('las letras también pueden valer un complejo', () => {
+    expect(holds(String.raw`|z| = 2`, [{ z }])).toBe(true);
+    expect(holds(String.raw`\arg(z) = \frac{5\pi}{6}`, [{ z }])).toBe(true);
+    expect(holds('x^2 = -4', [{ x: [0, 2] }, { x: [0, -2] }])).toBe(true);
+  });
+  test('un resultado que no es real no se puede leer como número', () => {
+    expect(() => evalTex('2i')).toThrow('no es real');
+    expect(evalTex('2i \\cdot i')).toBe(-2);
+  });
+});

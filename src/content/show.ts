@@ -21,6 +21,15 @@ export function monoTex(coef: Rat, exps: Record<string, number>): string {
   return eq(coef, rat(-1)) ? `-${letters}` : `${toTex(coef)}${letters}`;
 }
 
+/** a + bi, sin ceros ni unos de más. */
+export function cxTex(re: Rat, im: Rat): string {
+  if (im.n === 0) return toTex(re);
+  const size = rat(Math.abs(im.n), im.d);
+  const part = `${eq(size, rat(1)) ? '' : toTex(size)}i`;
+  if (re.n === 0) return `${im.n < 0 ? '-' : ''}${part}`;
+  return `${toTex(re)} ${im.n < 0 ? '-' : '+'} ${part}`;
+}
+
 /** La respuesta de un casillero, lista para mostrar. */
 export function showAnswer(f: Field): Rich {
   const a = f.answer;
@@ -29,6 +38,7 @@ export function showAnswer(f: Field): Rich {
     case 'ratSet': return a.values.map((v) => `$${toTex(v)}$`).join(' y ');
     case 'surd': return `$${surdTex(a.coef, a.rad)}$`;
     case 'pi': return `$${piTex(a.value)}$`;
+    case 'cx': return `$${cxTex(a.re, a.im)}$`;
     case 'poly': return `$${polyTex(a.coefs)}$`;
     case 'mono': return `$${monoTex(a.coef, a.exps)}$`;
     case 'ineq': return `$x ${opTex[a.op]} ${toTex(a.value)}$`;

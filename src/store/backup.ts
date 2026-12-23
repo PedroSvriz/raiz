@@ -11,6 +11,8 @@ const orNull = (test: (x: unknown) => boolean) => (x: unknown) => x === null || 
 const isText = (x: unknown) => typeof x === 'string';
 const oneOf = (...xs: unknown[]) => (x: unknown) => xs.includes(x);
 const ids = SKILLS.map((s) => s.id);
+/** Los temas de la primera versión están en toda copia; los que llegaron después pueden faltar. */
+const first = (id: string) => id.startsWith('B');
 
 const isSkill = (x: unknown) => isObj(x)
   && oneOf('nueva', 'repasar', 'aprendiendo', 'aprendida', 'firme', 'dominada')(x.status)
@@ -18,7 +20,7 @@ const isSkill = (x: unknown) => isObj(x)
   && isNum(x.streak) && [x.due, x.learnedOn, x.lastSeen].every(orNull(isNum));
 
 const isState = (x: unknown) => isObj(x)
-  && isObj(x.skills) && ids.every((id) => isSkill((x.skills as Obj)[id]))
+  && isObj(x.skills) && ids.every((id) => isSkill((x.skills as Obj)[id]) || (!first(id) && !(id in (x.skills as Obj))))
   && isObj(x.streak) && ['current', 'best', 'totalDays', 'shields', 'toShield'].every((k) => isNum((x.streak as Obj)[k])) && orNull(isNum)(x.streak.lastDay)
   && isNum(x.points) && Array.isArray(x.owned) && x.owned.every(isText) && isObj(x.settings)
   && [x.time, x.setup].every((v) => v === undefined || orNull(isText)(v)) && (x.lastBackupDay === undefined || orNull(isNum)(x.lastBackupDay))

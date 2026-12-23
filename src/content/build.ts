@@ -1,6 +1,7 @@
 import type { SkillId } from '../engine/skills';
 import { type Answer, check } from '../math/answer';
 import { type Rat, rat, toTex } from '../math/rational';
+import { type Vars, formulas } from '../math/texeval';
 import type { Difficulty, Exercise, Field, Generator, Mistake, Mode, Rich, Step } from './types';
 
 /** Plantilla que deja las barras de LaTeX como están. */
@@ -47,7 +48,7 @@ export interface Parts {
   /** Paso que ya deja ver el resultado, si no es el último. */
   reveals?: number;
   figure?: string;
-  at?: Record<string, number>[];
+  at?: Vars[];
 }
 
 /** Arma el ejercicio y descarta los errores que darían bien de casualidad o repetirían a otro. */
@@ -82,8 +83,13 @@ export const fingerprint = (text: string): string => {
   for (const c of text) h = Math.imul(h ^ c.codePointAt(0)!, 0x01000193) >>> 0;
   return h.toString(16);
 };
-/** Enunciados de parciales reales que el sorteo podría repetir justo. */
-export const REAL: string[] = ['8a4e895f', 'e9073407', 'fc8180c7'];
+/** Huella de los datos: las dos primeras fórmulas, sin las letras sueltas. No mira qué se pregunta con ellos. */
+export const dataPrint = (text: string): string => fingerprint(formulas(text).filter((f) => f.length > 1).slice(0, 2).join());
+/** Enunciados, o sus datos, de parciales reales que el sorteo podría repetir justo. */
+export const REAL: string[] = [
+  '8a4e895f', 'e9073407', 'fc8180c7',
+  '3168c254', 'a0ff7d45', 'c7731c89', '2d531d21', 'c898b95a', 'a1d71858', 'fb6b8b49', 'e802316a',
+];
 
 /** Si sale justo un enunciado real, sortea otro. */
 export const notReal = (g: Generator, real = REAL): Generator => ({
@@ -91,7 +97,8 @@ export const notReal = (g: Generator, real = REAL): Generator => ({
   make(seed, d) {
     const first = g.make(seed, d);
     let ex = first;
-    for (let i = 1; real.includes(fingerprint(ex.prompt)); i++) ex = g.make(mix(seed, 'otro', i), d);
+    const known = ({ prompt }: Exercise) => real.includes(fingerprint(prompt)) || real.includes(dataPrint(prompt));
+    for (let i = 1; known(ex); i++) ex = g.make(mix(seed, 'otro', i), d);
     return { ...ex, seed, key: first.key };
   },
 });

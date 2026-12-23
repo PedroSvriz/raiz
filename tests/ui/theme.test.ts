@@ -13,7 +13,7 @@ const light = (hex: string) => {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 const contrast = (a: string, b: string) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-const GROUPS = ['numeros', 'potencias', 'letras', 'ecuaciones', 'plano'];
+const GROUPS = ['numeros', 'potencias', 'letras', 'ecuaciones', 'plano', 'complejos', 'giros'];
 const COLORS = ['coral', 'cielo', 'lila', 'miel', 'rosa'];
 
 describe.each([['claro', ':root', ''], ['oscuro', "[data-tema='oscuro']", "[data-tema='oscuro']"]])('tema %s: todo se lee', (_, base, prefix) => {

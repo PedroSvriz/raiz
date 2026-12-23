@@ -3,7 +3,7 @@ import type { Exercise, Rich, SkillContent } from '../../src/content/types';
 import { skill } from '../../src/engine/skills';
 import { type Answer, check } from '../../src/math/answer';
 import type { Rat } from '../../src/math/rational';
-import { formulas, holds } from '../../src/math/texeval';
+import { type Vars, formulas, holds } from '../../src/math/texeval';
 
 const SEEDS = 1000;
 const WIDE = new Set(['B3', 'B4', 'B11', 'B14']);
@@ -16,13 +16,14 @@ function rats(a: Answer): Rat[] {
     case 'ratSet': return a.values;
     case 'surd': return [a.coef, { n: a.rad, d: 1 }];
     case 'poly': return a.coefs;
+    case 'cx': return [a.re, a.im];
     case 'mono': return [a.coef];
     default: return [];
   }
 }
 
 /** Todo texto entra en 40 palabras y toda igualdad escrita es verdadera. */
-export function assertText(where: string, text: Rich, at?: Record<string, number>[]) {
+export function assertText(where: string, text: Rich, at?: Vars[]) {
   if (words(text) > 40) throw new Error(`${where}: ${words(text)} palabras: ${text}`);
   if ((text.match(/\$/g) ?? []).length % 2) throw new Error(`${where}: fórmula sin cerrar: ${text}`);
   if (/undefined|NaN|\[object/.test(text)) throw new Error(`${where}: texto roto: ${text}`);

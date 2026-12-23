@@ -1,4 +1,5 @@
 import { examDayOf, examPassed } from '../engine/day';
+import { MOST_SHORT } from '../engine/diagnostic';
 import { dueSkills } from '../engine/mastery';
 import { isComeback, shownStreak } from '../engine/rewards';
 import { upcomingLesson } from '../engine/session';
@@ -38,6 +39,8 @@ export function Hoy({ model, log, go, path }: { model: Model; log: LogEntry[]; g
       <div class="notas">
         {examPassed(app.examDate, today) && <button type="button" class="nota" onClick={() => go('yo')}>La fecha del parcial ya pasó. ¿Ponemos la del próximo?</button>}
         {backupDue(app, log, today) && <button type="button" class="nota" onClick={() => go('yo')}>Conviene guardar una copia de tu progreso. Toca una cada dos semanas.</button>}
+        {lesson === 'C1' && app.skills.C1.status === 'nueva' && !app.diagnostic && !app.session
+          && <button type="button" class="nota" onClick={() => dispatch({ type: 'diagnostico-empezar', short: true })}>¿Ya viste números complejos? Con un mini parcial de hasta {MOST_SHORT} cuentas sabemos desde dónde arrancar.</button>}
       </div>
       {path && <div class="cuerpo"><Camino model={model} /></div>}
       <div class={`pie ${lesson ? 'con-tono' : ''}`} data-grupo={lesson ? groupOf(lesson) : undefined}>

@@ -30,8 +30,11 @@ describe('estado de un ítem', () => {
   test('lo que falta firme se puede nombrar', () => {
     expect(missing(item('1a'), firm('B2'))).toEqual(['B8', 'B9']);
   });
-  test('los de números complejos llegan con la próxima entrega', () => {
-    for (const id of ['2a', '2b', '3a', '3b', '3c']) expect(itemStatus(item(id), ok, [])).toBe('proxima-entrega');
+  test('los de números complejos se miden igual que los demás', () => {
+    expect(itemStatus(item('2a'), ok, [])).toBe('lejos');
+    expect(itemStatus(item('2a'), firm('B14', 'C4', 'C5'), [])).toBe('cerca');
+    const logs = [solved(100, { examItem: '2a' }), solved(104, { examItem: '2a' })];
+    expect(itemStatus(item('2a'), firm('B14', 'C4', 'C5', 'C6'), logs)).toBe('lista');
   });
 });
 

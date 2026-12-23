@@ -41,6 +41,7 @@ describe('foco 5: una copia que no sirve se rechaza y no toca nada', () => {
     ['nula', () => 'null', 'ajeno'],
     ['de una versión más nueva', (g) => JSON.stringify({ ...g, version: 2 }), 'version-nueva'],
     ['sin una habilidad', (g) => { delete g.state.skills.B7; return JSON.stringify(g); }, 'ilegible'],
+    ['con un tema de complejos roto', (g) => { g.state.skills.C2 = { status: 'genial' }; return JSON.stringify(g); }, 'ilegible'],
     ['con un estado inventado', (g) => { g.state.skills.B7.status = 'genial'; return JSON.stringify(g); }, 'ilegible'],
     ['con puntos que no son un número', (g) => { g.state.points = 'muchos'; return JSON.stringify(g); }, 'ilegible'],
     ['con la racha rota', (g) => { g.state.streak = {}; return JSON.stringify(g); }, 'ilegible'],
@@ -53,6 +54,17 @@ describe('foco 5: una copia que no sirve se rechaza y no toca nada', () => {
     expect(await m.load()).toEqual(state);
     expect(await m.allLogs()).toEqual(log);
   });
+});
+
+test('una copia de antes de los números complejos se recupera, con esos temas nuevos', async () => {
+  const { m, state } = await used();
+  const old = JSON.parse(await m.exportBackup());
+  for (const id of Object.keys(old.state.skills)) if (id.startsWith('C')) delete old.state.skills[id];
+  expect(Object.keys(old.state.skills)).toHaveLength(14);
+  globalThis.indexedDB = new IDBFactory();
+  const n = await fresh();
+  expect(await n.importBackup(JSON.stringify(old))).toEqual({ ok: true });
+  expect(await n.load()).toEqual(state);
 });
 
 test('el ejercicio a medio hacer no viaja en la copia', async () => {

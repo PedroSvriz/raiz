@@ -1,5 +1,6 @@
 import type { SkillId } from '../engine/skills';
 import type { Answer } from '../math/answer';
+import type { Vars } from '../math/texeval';
 
 /** Texto con fórmulas entre $…$ y negritas entre **…**. */
 export type Rich = string;
@@ -15,6 +16,10 @@ export interface Field {
   options?: Option[];
   /** Solo para polinomios: lo que acompaña a cada casillero, por ejemplo ['x^2', 'x', '']. */
   terms?: string[];
+  /** Solo para tocar un punto: cómo se llaman los ejes. Sin esto, x e y. */
+  axes?: [string, string];
+  /** Solo para elegir entre dibujos cuadrados: van de a dos. */
+  pairs?: boolean;
   /** Solo para dos números: hacen falta los dos, aunque sean iguales. */
   both?: boolean;
 }
@@ -52,7 +57,7 @@ export interface Exercise {
   mistakes: Mistake[];
   mode: Mode;
   /** Valores de las letras para los que valen las ecuaciones escritas. Sin esto, tienen que valer siempre. */
-  at?: Record<string, number>[];
+  at?: Vars[];
 }
 
 export interface Generator {
@@ -62,7 +67,7 @@ export interface Generator {
   verify(ex: Exercise): boolean;
 }
 
-export interface Card { body: Rich; figure?: string; at?: Record<string, number>[] }
+export interface Card { body: Rich; figure?: string; at?: Vars[] }
 
 export interface SkillContent {
   id: SkillId;

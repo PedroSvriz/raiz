@@ -161,7 +161,7 @@ describe('mini parcial', () => {
   const until = (m: Model, stop: (m: Model) => boolean) => { while (!stop(m)) m = run(m, [{ type: 'diagnostico-responder', given: answer(m) }]).m; return m; };
   const begin = () => run(nuevo(), [{ type: 'diagnostico-empezar' }]).m;
 
-  test('todo bien deja las 14 sabidas; no suma puntos, racha ni registro', () => {
+  test('todo bien deja todo sabido; no suma puntos, racha ni registro', () => {
     const m = through(begin(), answer);
     expect(Object.values(m.app.skills).every((s) => s.status === 'aprendida')).toBe(true);
     expect(m.app).toMatchObject({ points: 0, streak: { current: 0 } });
@@ -169,6 +169,14 @@ describe('mini parcial', () => {
     const out = run(m, [{ type: 'diagnostico-listo' }]).m;
     expect(out.app.diagnostic).toBeNull();
     expect(out.view.screen).toBe('inicio');
+  });
+  test('el corto pregunta solo complejos y no toca la base', () => {
+    const base = withLearned(14, 'firme', 110);
+    const start = run(open({ ...initialState(), onboarded: true, skills: base }, env()), [{ type: 'diagnostico-empezar', short: true }]).m;
+    expect(start.app.diagnostic!.current!.skill).toBe('C2');
+    const m = through(start, answer);
+    expect(m.app.skills.B1).toEqual(base.B1);
+    expect(m.app.skills.C8.status).toBe('aprendida');
   });
   test('«todavía no lo sé» avanza sin decir nada', () => {
     const m = begin();
@@ -222,8 +230,8 @@ describe('dejar el mini parcial', () => {
 });
 
 describe('simulacro', () => {
-  const skills = withLearned(14, 'firme', 110);
-  const begin = () => run(open({ ...initialState(), onboarded: true, skills }, env()), [{ type: 'simulacro-empezar' }, { type: 'simulacro-cargar' }]).m;
+  const skills = withLearned(24, 'firme', 110);
+  const begin = (kind: 'corto' | 'completo' = 'corto') => run(open({ ...initialState(), onboarded: true, skills }, env()), [{ type: 'simulacro-empezar', kind }, { type: 'simulacro-cargar' }]).m;
   const good = (m: Model): Answer[] => { const s = m.app.simulacro!; return s.items[s.at].exercise.fields.map((f) => f.answer); };
 
   test('lo que sale bien queda en el registro con su ítem, y suma', () => {
@@ -245,8 +253,21 @@ describe('simulacro', () => {
     expect(m.app.session!.current).toMatchObject({ type: 'ejercicio', slot: 'gemelo', exercise: { skill: failed.skill, variant: failed.variant } });
     expect(m.app.pending).toEqual([]);
   });
+  test('si fallan muchos del completo, vuelven de a 3 por sesión', () => {
+    let m = begin('completo');
+    expect(m.app.simulacro!.items).toHaveLength(8);
+    while (m.app.simulacro!.phase !== 'fin') m = run(m, [{ type: 'simulacro-responder', given: null }, { type: 'simulacro-seguir' }]).m;
+    m = run(m, [{ type: 'simulacro-cerrar' }]).m;
+    // Al fallar el 3a su tema vuelve a repaso, pero sigue aprendido: los 8 quedan pendientes.
+    expect(m.app.pending).toHaveLength(8);
+    const failed = m.app.pending.map((t) => t.variant);
+    m = run(m, [{ type: 'empezar', mode: 'completa' }]).m;
+    expect(m.app.session!.current).toMatchObject({ slot: 'gemelo', exercise: { variant: failed[0] } });
+    expect(m.app.session!.twins.map((t) => [t.variant, t.after])).toEqual([[failed[1], 3], [failed[2], 6]]);
+    expect(m.app.pending.map((t) => t.variant)).toEqual(failed.slice(3));
+  });
   test('si el tema todavía no se vio, no cae en la sesión: primero hay que aprenderlo', () => {
-    let m = run(open({ ...initialState(), onboarded: true }, env()), [{ type: 'simulacro-empezar' }, { type: 'simulacro-cargar' }]).m;
+    let m = run(open({ ...initialState(), onboarded: true }, env()), [{ type: 'simulacro-empezar', kind: 'corto' }, { type: 'simulacro-cargar' }]).m;
     m = run(m, [{ type: 'simulacro-responder', given: null }]).m;
     expect(m.app.pending).toEqual([]);
     expect(m.app.skills).toEqual(initialState().skills);
@@ -255,7 +276,7 @@ describe('simulacro', () => {
     const m = run(begin(), [{ type: 'salir' }]).m;
     expect(m.view.screen).toBe('inicio');
     expect(open(m.app, env()).view.screen).toBe('simulacro');
-    expect(run(m, [{ type: 'simulacro-empezar' }]).m.app.simulacro).toEqual(m.app.simulacro);
+    expect(run(m, [{ type: 'simulacro-empezar', kind: 'completo' }]).m.app.simulacro).toEqual(m.app.simulacro);
     expect(run(m, [{ type: 'simulacro-cerrar' }]).m.app.simulacro).toBeNull();
   });
 });

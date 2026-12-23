@@ -7,8 +7,8 @@ import { applyLesson, applyRead, applyReview, isLearned } from '../engine/master
 import { SURPRISES, isComeback, levelOf, points, practice, surprise } from '../engine/rewards';
 import type { Rng } from '../engine/rng';
 import { type Session, type Slot, acceptOffer, finish, newSession, next } from '../engine/session';
-import { type Check, answerMock, loadResults, nextMock, startMock, toggleCheck, toggleClock } from '../engine/simulacro';
-import type { SkillId } from '../engine/skills';
+import { type Check, type MockKind, answerMock, loadResults, nextMock, startMock, toggleCheck, toggleClock } from '../engine/simulacro';
+import { SKILLS, type SkillId } from '../engine/skills';
 import { type Answer, check } from '../math/answer';
 import type { AppState, LogEntry, Settings } from '../store/state';
 
@@ -37,16 +37,20 @@ export type Action =
   | { type: 'salir' }
   | { type: 'usar'; id: string }
   | { type: 'ajustar'; change: Partial<Pick<AppState, 'examDate' | 'anchor' | 'time' | 'setup' | 'onboarded' | 'lastBackupDay'>> & { settings?: Partial<Settings> } }
-  | { type: 'diagnostico-empezar' }
+  /** Corto: solo complejos, dando por sabido lo que ya se aprendió. */
+  | { type: 'diagnostico-empezar'; short?: boolean }
   /** null es «Todavía no lo sé». */
   | { type: 'diagnostico-responder'; given: Answer[] | null }
   | { type: 'diagnostico-listo' | 'diagnostico-dejar' }
-  | { type: 'simulacro-empezar' | 'simulacro-pausar' | 'simulacro-cargar' | 'simulacro-seguir' | 'simulacro-cerrar' }
+  | { type: 'simulacro-empezar'; kind: MockKind }
+  | { type: 'simulacro-pausar' | 'simulacro-cargar' | 'simulacro-seguir' | 'simulacro-cerrar' }
   /** null es «No me salió». */
   | { type: 'simulacro-responder'; given: Answer[] | null }
   | { type: 'simulacro-marcar'; check: Check };
 
 const RESUME_MARGIN_MS = 6 * 60_000;
+/** Cuántos de los que fallaron en el simulacro vuelven por sesión, uno cada tres ejercicios. */
+const BACK = 3;
 const quiet: View = { screen: 'inicio', feedback: null, help: null, gained: null, surprise: null };
 
 /** Mensaje del último error, que se vuelve a armar al reabrir la app. */
@@ -131,8 +135,9 @@ export function reduce(m: Model, action: Action, env: Env): { model: Model; entr
   switch (action.type) {
     case 'empezar': {
       const whole = action.mode === 'completa';
-      const session = newSession(action.mode, env.now, isComeback(app.streak, env.today), whole ? app.pending : []);
-      return { model: advance({ app: { ...app, attempt: null, pending: whole ? [] : app.pending }, view }, session, env) };
+      const back = whole ? app.pending.slice(0, BACK).map((t, i) => ({ ...t, after: i * 3 })) : [];
+      const session = newSession(action.mode, env.now, isComeback(app.streak, env.today), back);
+      return { model: advance({ app: { ...app, attempt: null, pending: app.pending.slice(back.length) }, view }, session, env) };
     }
     case 'seguir-sesion':
       return { model: open(app, env) };
@@ -166,8 +171,10 @@ export function reduce(m: Model, action: Action, env: Env): { model: Model; entr
       const first = over && !app.onboarded && app.session?.mode === 'primera';
       return { model: { app: over ? { ...app, session: null, attempt: null, ...(first ? { setup: 'momento' as const } : {}) } : app, view: quiet } };
     }
-    case 'diagnostico-empezar':
-      return { model: { app: { ...app, diagnostic: app.diagnostic ?? startDiagnostic(env.rng) }, view: { ...quiet, screen: 'diagnostico' } } };
+    case 'diagnostico-empezar': {
+      const known = action.short ? SKILLS.map((s) => s.id).filter((id) => isLearned(app.skills[id])) : undefined;
+      return { model: { app: { ...app, diagnostic: app.diagnostic ?? startDiagnostic(env.rng, known) }, view: { ...quiet, screen: 'diagnostico' } } };
+    }
     case 'diagnostico-responder': {
       const d = app.diagnostic;
       if (!d?.current) return { model: m };
@@ -183,7 +190,7 @@ export function reduce(m: Model, action: Action, env: Env): { model: Model; entr
       return { model: { app: { ...app, ...rest, settings: { ...app.settings, ...settings } }, view } };
     }
     case 'simulacro-empezar':
-      return { model: { app: { ...app, simulacro: app.simulacro ?? startMock(env.rng, env.now) }, view: { ...quiet, screen: 'simulacro' } } };
+      return { model: { app: { ...app, simulacro: app.simulacro ?? startMock(env.rng, env.now, action.kind, app.skills) }, view: { ...quiet, screen: 'simulacro' } } };
     case 'simulacro-responder': {
       const s = app.simulacro;
       if (s?.phase !== 'cargar') return { model: m };
@@ -191,7 +198,7 @@ export function reduce(m: Model, action: Action, env: Env): { model: Model; entr
       const ok = accepted(ex.fields, action.given);
       // Puede tocar algo que todavía no se vio: eso no cuenta como lección.
       const { app: after, entry } = record(app, { ex, outcome: ok ? 'limpio' : 'pasos', helped: false, slot: null, lesson: false, examItem: id }, env);
-      const again = !ok && isLearned(app.skills[ex.skill]) ? [{ skill: ex.skill, variant: ex.variant, difficulty: ex.difficulty, after: app.pending.length * 3 }] : [];
+      const again = !ok && isLearned(app.skills[ex.skill]) ? [{ skill: ex.skill, variant: ex.variant, difficulty: ex.difficulty, after: 0 }] : [];
       return { model: { app: { ...after, simulacro: answerMock(s, ok), pending: [...app.pending, ...again] }, view }, entry };
     }
     case 'simulacro-pausar':

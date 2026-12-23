@@ -1,4 +1,5 @@
-export type SkillId = 'B1' | 'B2' | 'B3' | 'B4' | 'B5' | 'B6' | 'B7' | 'B8' | 'B9' | 'B10' | 'B11' | 'B12' | 'B13' | 'B14';
+export type SkillId = 'B1' | 'B2' | 'B3' | 'B4' | 'B5' | 'B6' | 'B7' | 'B8' | 'B9' | 'B10' | 'B11' | 'B12' | 'B13' | 'B14'
+  | 'C1' | 'C2' | 'C3' | 'C4' | 'C5' | 'C6' | 'C7' | 'C8' | 'C9' | 'C10';
 export interface Skill { id: SkillId; name: string; needs: SkillId[] }
 
 export const SKILLS: Skill[] = [
@@ -16,6 +17,16 @@ export const SKILLS: Skill[] = [
   { id: 'B12', name: 'Desigualdades e intervalos', needs: ['B8'] },
   { id: 'B13', name: 'Plano y distancias', needs: ['B4'] },
   { id: 'B14', name: 'Radianes, seno y coseno', needs: ['B2', 'B13'] },
+  { id: 'C1', name: 'El número i', needs: ['B4', 'B5'] },
+  { id: 'C2', name: 'Sumar y multiplicar complejos', needs: ['C1', 'B6'] },
+  { id: 'C3', name: 'Conjugado y división', needs: ['C2'] },
+  { id: 'C4', name: 'El plano complejo y el módulo', needs: ['C1', 'B13'] },
+  { id: 'C9', name: 'Regiones del plano', needs: ['C4', 'B12'] },
+  { id: 'C5', name: 'El argumento', needs: ['C4', 'B14'] },
+  { id: 'C6', name: 'Forma exponencial', needs: ['C5'] },
+  { id: 'C7', name: 'Multiplicar y elevar en forma exponencial', needs: ['C2', 'C6'] },
+  { id: 'C8', name: 'Raíces de un complejo', needs: ['C7'] },
+  { id: 'C10', name: 'Ecuaciones con solución compleja', needs: ['C2', 'B10'] },
 ];
 
 const byId = new Map(SKILLS.map((s) => [s.id, s]));

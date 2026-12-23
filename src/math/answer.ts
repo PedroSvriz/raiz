@@ -8,6 +8,8 @@ export type Answer =
   | { kind: 'ratSet'; values: Rat[] }
   | { kind: 'surd'; coef: Rat; rad: number }
   | { kind: 'pi'; value: Rat; mod2?: boolean }
+  /** Un complejo a + bi. */
+  | { kind: 'cx'; re: Rat; im: Rat }
   | { kind: 'poly'; coefs: Rat[] }
   | { kind: 'mono'; coef: Rat; exps: Record<string, number> }
   | { kind: 'ineq'; op: Op; value: Rat }
@@ -64,6 +66,8 @@ function read(kind: Answer['kind'], raw: RawInput): Answer {
     }
     case 'pi':
       return { kind, value: readRat(raw.v).value };
+    case 'cx':
+      return { kind, re: readRat(raw.re).value, im: readRat(raw.im).value };
     case 'poly': {
       const n = Object.keys(raw).length;
       if (n === 0) throw new Unfinished('incompleto');
@@ -120,6 +124,7 @@ export function check(expected: Answer, given: Answer): Verdict {
     const diff = sub(expected.value, given.value);
     return ok(expected.mod2 ? diff.d === 1 && diff.n % 2 === 0 : diff.n === 0);
   }
+  if (expected.kind === 'cx' && given.kind === 'cx') return ok(eq(expected.re, given.re) && eq(expected.im, given.im));
   if (expected.kind === 'poly' && given.kind === 'poly') {
     return ok(expected.coefs.length === given.coefs.length && expected.coefs.every((c, i) => eq(c, given.coefs[i])));
   }

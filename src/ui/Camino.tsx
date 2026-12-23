@@ -73,7 +73,7 @@ export function Camino({ model }: { model: Model }) {
           </ul>
         </section>
       ))}
-      <p class="suave">Después vienen números complejos y polinomios, en las próximas entregas.</p>
+      <p class="suave">Después viene polinomios, en una próxima entrega.</p>
       {open && <Sheet id={open} onClose={() => setOpen(null)} />}
     </div>
   );

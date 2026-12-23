@@ -12,6 +12,7 @@ export function boxes(field: Field): string[] {
     case 'rat': case 'pi': case 'ineq': return ['v'];
     case 'ratSet': return ['v0', 'v1'];
     case 'surd': return ['coef', 'rad'];
+    case 'cx': return ['re', 'im'];
     case 'poly': return a.coefs.map((_, i) => `c${i}`);
     case 'mono': return ['coef', ...Object.keys(a.exps)];
     case 'point': case 'choice': case 'order': return [];
@@ -56,6 +57,7 @@ export function FieldInput({ field, index, raw, active, onFocus, onChange }: Pro
     case 'ratSet': return line(<>{box('v0', 'Una solución')}<span>y</span>{box('v1', 'Otra solución')}</>);
     case 'surd': return line(<>{box('coef', 'Número de afuera')}<span class="raiz">√</span>{box('rad', 'Número de adentro')}</>);
     case 'pi': return line(<>{box('v', 'Número que multiplica a pi')}{tex('\\pi')}</>);
+    case 'cx': return line(<>{box('re', 'Parte real')}<span>+</span><span class="junto">{box('im', 'Parte imaginaria')}{tex('i')}</span></>, 'Si falta una parte, poné 0.');
     case 'poly': return line(a.coefs.map((_, i) => {
       const term = field.terms?.[i] ?? '';
       return <span key={i} class="junto">{i > 0 && <span>+</span>}{box(`c${i}`, `Número ${i + 1}`, true)}{term && tex(term)}</span>;
@@ -66,10 +68,10 @@ export function FieldInput({ field, index, raw, active, onFocus, onChange }: Pro
       <button type="button" key={op} data-testid={`signo-${index}-${op}`} aria-pressed={raw.op === op} class={`signo ${raw.op === op ? 'elegido' : ''}`}
         onClick={() => onChange({ ...raw, op })}>{tex(opTex[op])}</button>))}</div>{box('v', 'Número')}</>);
     case 'point': return (
-      <Plane testId={`plano-${index}`} value={raw.x ? { x: Number(raw.x), y: Number(raw.y) } : null}
+      <Plane testId={`plano-${index}`} axes={field.axes} value={raw.x ? { x: Number(raw.x), y: Number(raw.y) } : null}
         onChange={(p) => onChange({ x: String(p.x), y: String(p.y) })} />);
     case 'choice': return (
-      <div class={`opciones ${field.options!.some((o) => o.figure) ? 'con-dibujo' : ''}`} role="group">
+      <div class={`opciones ${field.options!.some((o) => o.figure) ? 'con-dibujo' : ''} ${field.pairs ? 'de-a-dos' : ''}`} role="group">
         {field.label && <span class="campo-nombre"><RichText text={field.label} /></span>}{field.options!.map((o) => (
         <button type="button" key={o.id} data-testid={`opcion-${index}-${o.id}`} aria-pressed={raw.id === o.id} class={`opcion ${raw.id === o.id ? 'elegido' : ''}`}
           onClick={() => onChange({ id: o.id })}>{o.figure && <Figure svg={o.figure} />}<span><RichText text={o.text} /></span></button>))}</div>);

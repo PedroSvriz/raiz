@@ -9,10 +9,10 @@ const LETTERS = 'abcdef';
 /** Se contesta con un dibujo: contado con palabras no se entiende. */
 const drawn = (ex: Exercise) => ex.fields.some((f) => f.answer.kind === 'point' || f.options?.some((o) => o.figure));
 
-/** El mismo ejercicio, para poner los pasos en orden. */
+/** El mismo ejercicio, para poner los pasos en orden. Con más pasos que letras no entra en la pantalla. */
 export function toOrder(ex: Exercise, rng: Rng): Exercise | null {
   if (drawn(ex)) return null;
-  if (ex.steps.length < 3 || new Set(ex.steps.map((s) => s.shown)).size < ex.steps.length) return null;
+  if (ex.steps.length < 3 || ex.steps.length > LETTERS.length || new Set(ex.steps.map((s) => s.shown)).size < ex.steps.length) return null;
   let order: number[];
   do order = rng.shuffle(ex.steps.map((_, i) => i)); while (order.every((x, i) => x === i));
   const options = order.map((step, i) => ({ id: LETTERS[i], text: ex.steps[step].shown }));

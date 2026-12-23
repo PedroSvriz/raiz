@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { showAnswer } from '../content/show';
-import type { Exercise as ExerciseData } from '../content/types';
+import type { Exercise as ExerciseData, Field } from '../content/types';
 import { SURPRISES, levelOf, shownStreak } from '../engine/rewards';
 import type { Activity } from '../engine/session';
 import { type SkillId, skill } from '../engine/skills';
@@ -17,10 +17,11 @@ const SLOTS = { entrada: 'Para entrar en calor', nuevo: 'Lo nuevo', mezcla: 'De 
 
 /** El resultado de un ejercicio, escrito o dibujado. */
 export function Correct({ ex }: { ex: ExerciseData }) {
+  const drawing = (f?: Field) => (f?.answer.kind === 'choice' ? f.options?.find((o) => f.answer.kind === 'choice' && o.id === f.answer.id)?.figure : undefined);
   return <>{ex.fields.map((f, i) => {
-    const drawing = f.answer.kind === 'choice' && f.options?.find((o) => f.answer.kind === 'choice' && o.id === f.answer.id)?.figure;
-    if (drawing) return <Figure key={i} svg={drawing} />;
-    return <span key={i}>{i > 0 && ' · '}{f.label && <RichText text={`${f.label}: `} />}<RichText text={showAnswer(f)} big /></span>;
+    const svg = drawing(f);
+    if (svg) return <Figure key={i} svg={svg} />;
+    return <span key={i}>{i > 0 && !drawing(ex.fields[i - 1]) && ' · '}{f.label && <RichText text={f.label.endsWith('?') ? `${f.label} ` : `${f.label}: `} />}<RichText text={showAnswer(f)} big /></span>;
   })}</>;
 }
 
