@@ -13,6 +13,11 @@ describe('evaluar una fórmula tal como se ve', () => {
     expect(evalTex('2x(x + 1)', { x: 3 })).toBe(24);
     expect(evalTex('-x^2 + 1', { x: 3 })).toBe(-8);
   });
+  test('dividir por cero es un error, no un infinito que después se pierde', () => {
+    expect(() => evalTex('\\frac{2}{a}', { a: 0 })).toThrow('cero');
+    expect(() => evalTex('\\frac{2}{a^{-3}}', { a: 0 })).toThrow('cero');
+    expect(() => evalTex('3 \\div a', { a: 0 })).toThrow('cero');
+  });
   test('avisa si no entiende algo', () => {
     expect(() => evalTex('2 + ')).toThrow();
     expect(() => evalTex('3 - -5')).toThrow();

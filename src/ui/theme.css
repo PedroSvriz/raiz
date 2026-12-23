@@ -144,6 +144,7 @@ h2 { font-size: 22px; line-height: 1.25; font-weight: 700; }
 
 svg text { fill: var(--suave); font: 600 15px 'Figtree Variable', system-ui, sans-serif; }
 svg .fuerte { fill: var(--tinta); font-size: 17px; font-weight: 750; }
+svg .sobre { fill: var(--sobre-acento); font-size: 17px; font-weight: 750; }
 svg .eje { stroke: var(--suave); stroke-width: 1.5; }
 svg .trazo { stroke: var(--acento); stroke-width: 3; fill: none; }
 svg .punta, svg .punto { fill: var(--acento); }

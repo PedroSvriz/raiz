@@ -47,3 +47,25 @@ export function square(n: number): string {
   const cells = Array.from({ length: n }, (_, i) => `<rect x="${125 + (i % k) * s}" y="${8 + Math.floor(i / k) * s}" width="${s}" height="${s}" class="lleno"/>`).join('');
   return svg(360, 142, `Cuadrado de ${n} cuadraditos, con ${k} por lado`, `${cells}${text(180, 138, k, 'fuerte')}${text(106, 68, k, 'fuerte')}`);
 }
+
+/** Rectángulo partido: cada pedazo es un producto. Los números son el largo de cada parte. */
+export function area(cols: [string, number][], rows: [string, number][], cells: string[][]): string {
+  const [w, h] = [260, 118];
+  const [tw, th] = [cols.reduce((s, c) => s + c[1], 0), rows.reduce((s, r) => s + r[1], 0)];
+  let body = '';
+  let y = 26;
+  rows.forEach(([rl, rh], i) => {
+    const hh = (rh / th) * h;
+    let x = 62;
+    cols.forEach(([cl, cw], j) => {
+      const ww = (cw / tw) * w;
+      body += `<rect x="${x}" y="${y}" width="${ww}" height="${hh}" class="${(i + j) % 2 ? 'vacio' : 'lleno'}"/>`
+        + `<text x="${x + ww / 2}" y="${y + hh / 2 + 6}" text-anchor="middle" class="${(i + j) % 2 ? 'fuerte' : 'sobre'}">${cells[i][j]}</text>`;
+      if (i === 0) body += text(x + ww / 2, 17, cl, 'fuerte');
+      x += ww;
+    });
+    body += text(42, y + hh / 2 + 6, rl, 'fuerte');
+    y += hh;
+  });
+  return svg(360, 152, `Rectángulo de ${rows.map((r) => r[0]).join(' más ')} por ${cols.map((c) => c[0]).join(' más ')}, partido en ${cells.flat().join(', ')}`, body);
+}

@@ -16,7 +16,7 @@ export const piTex = (v: Rat): string => timesTex(v, T`\pi`);
 
 export function monoTex(coef: Rat, exps: Record<string, number>): string {
   const letters = Object.entries(exps).filter(([, e]) => e !== 0).map(([l, e]) => (e === 1 ? l : `${l}^{${e}}`)).join('');
-  if (!letters) return toTex(coef);
+  if (!letters || coef.n === 0) return toTex(coef);
   if (eq(coef, rat(1))) return letters;
   return eq(coef, rat(-1)) ? `-${letters}` : `${toTex(coef)}${letters}`;
 }

@@ -58,6 +58,7 @@ test('escribir una respuesta como fórmula', () => {
   expect(show({ kind: 'pi', value: rat(-1) })).toBe('$-\\pi$');
   expect(show({ kind: 'poly', coefs: [rat(1), rat(-6), rat(9)] })).toBe('$x^{2} - 6x + 9$');
   expect(show({ kind: 'mono', coef: rat(81), exps: { a: 12, b: 1, c: 0 } })).toBe('$81a^{12}b$');
+  expect(show({ kind: 'mono', coef: rat(0), exps: { a: 3 } })).toBe('$0$');
   expect(show({ kind: 'ineq', op: '<=', value: rat(2) })).toBe('$x \\le 2$');
   expect(show({ kind: 'point', x: 2, y: -1 })).toBe('$(2, -1)$');
   expect(show({ kind: 'choice', id: 'b' }, { options: [{ id: 'b', text: 'Sí' }] })).toBe('Sí');

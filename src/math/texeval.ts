@@ -6,6 +6,15 @@ export type Vars = Record<string, number>;
 
 const TOKEN = /\s+|\\(?:left|right)\b|\\operatorname\{sen\}|\\[a-zA-Z]+|\\[,;: ]|\d+|[a-zA-Z]|[-+^(){}[\]=]|./gu;
 
+const divide = (a: number, b: number) => {
+  if (b === 0) throw new RangeError('divide por cero');
+  return a / b;
+};
+const power = (base: number, e: number) => {
+  if (base === 0 && e <= 0) throw new RangeError('divide por cero');
+  return base ** e;
+};
+
 class Parser {
   private i = 0;
   private readonly t: string[];
@@ -35,7 +44,7 @@ class Parser {
     for (;;) {
       const p = this.peek();
       if (p === '\\cdot') { this.i++; v *= this.power(); }
-      else if (p === '\\div') { this.i++; v /= this.power(); }
+      else if (p === '\\div') { this.i++; v = divide(v, this.power()); }
       else if (p !== undefined && (/^[a-zA-Z\d(]$/.test(p) || /^\d+$/.test(p) || /^\\(frac|sqrt|pi|cos|operatorname)/.test(p))) v *= this.power();
       else return v;
     }
@@ -47,15 +56,15 @@ class Parser {
     if (this.peek() === '\\circ') { this.i++; return (base * Math.PI) / 180; }
     if (this.peek() === '{') {
       if (this.t[this.i + 1] === '\\circ') { this.i += 3; return (base * Math.PI) / 180; }
-      return base ** this.group();
+      return power(base, this.group());
     }
     const e = this.t[this.i++];
     if (/^\d+$/.test(e ?? '')) {
       // Sin llaves, LaTeX solo sube el primer dígito.
       if (e.length > 1) throw new Error(`exponente sin llaves: ${e}`);
-      return base ** Number(e);
+      return power(base, Number(e));
     }
-    return base ** this.letter(e);
+    return power(base, this.letter(e));
   }
   private group(): number { this.eat('{'); const v = this.sum(); this.eat('}'); return v; }
   private letter(x: string | undefined): number {
@@ -68,7 +77,7 @@ class Parser {
     if (/^\d+$/.test(x)) return Number(x);
     if (x === '(') { const v = this.sum(); this.eat(')'); return v; }
     if (x === '{') { this.i--; return this.group(); }
-    if (x === '\\frac') { const a = this.group(); return a / this.group(); }
+    if (x === '\\frac') { const a = this.group(); return divide(a, this.group()); }
     if (x === '\\sqrt') return Math.sqrt(this.group());
     if (x === '\\pi') return Math.PI;
     if (x === '\\cos') return Math.cos(this.atom());
